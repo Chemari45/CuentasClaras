@@ -7,25 +7,27 @@
 <meta name="theme-color" content="#0d2a5c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="app.css?v=5">
+<link rel="stylesheet" href="app.css?v=6">
 </head>
 <body>
 <header>
-  <div class="cab">
-    <h1>🧾 Cuentas claras</h1>
-    <p id="fecha-hoy"></p>
-  </div>
-  <div class="cab-der">
+  <div class="cab-top">
+    <div class="cab">
+      <h1>🧾 Cuentas claras</h1>
+      <p id="fecha-hoy"></p>
+    </div>
+    <div class="cab-der">
       <button id="mic-btn" aria-label="Dictar gasto o ingreso por voz">🎤</button>
-    <nav class="tabs" aria-label="Vistas">
-      <button data-view="hoy" class="on">Hoy</button>
-      <button data-view="semana">Semana</button>
-      <button data-view="mes">Mes</button>
-      <button data-view="ahorro">Ahorro</button>
-      <button data-view="gemini">Gemini</button>
-    </nav>
-    <button id="update-btn" class="update ok">● Actualizado</button>
+      <button id="update-btn" class="update ok">● Actualizado</button>
+    </div>
   </div>
+  <nav class="tabs" aria-label="Vistas">
+    <button data-view="hoy" class="on">Hoy</button>
+    <button data-view="semana">Semana</button>
+    <button data-view="mes">Mes</button>
+    <button data-view="ahorro">Ahorro</button>
+    <button data-view="gemini">Gemini</button>
+  </nav>
 </header>
 
 <main>
@@ -38,7 +40,7 @@
     </div>
     <div class="card" id="form-card">
       <h2 id="form-titulo">Añadir movimiento</h2>
-      <p class="hint">Dicta con el micro de abajo o escríbelo aquí. Ejemplos: «gasto, 20 euros, Mercadona», «Bizum, 15 euros, a Juan», «ingreso, 100 euros, sueldo».</p>
+      <p class="hint">Dicta con el micro azul de arriba o escríbelo aquí. Ejemplos: «gasto, 20 euros, Mercadona», «Bizum, 15 euros, a Juan», «ingreso, 100 euros, sueldo».</p>
       <div class="tipo-row" role="group" aria-label="Tipo de movimiento">
         <button id="tipo-gasto" class="tipo on-gasto">− Gasto</button>
         <button id="tipo-ingreso" class="tipo">+ Ingreso</button>
@@ -135,7 +137,7 @@
 
 
 <script>window.SYNC_CFG={prefix:'cuentasclaras_',file:'cuentasclaras.json',app:'Cuentas claras',keys:['movimientos','ahorros'],syncedLabel:'tus gastos, ingresos y ahorro',secretLabel:'la clave de Gemini',onApplied:function(){if(window.__cuentasRefresh)window.__cuentasRefresh()}};</script>
-<script src="app.js?v=5"></script>
-<script src="sync.js?v=5"></script>
+<script src="app.js?v=6"></script>
+<script src="sync.js?v=6"></script>
 </body>
 </html>
