@@ -1,4 +1,4 @@
-:root{--verde:#14532d;--verde2:#1b7a3a;--rojo:#b3261e;--papel:#fdf8ec;--tinta:#1c2420;--linea:#d8cfb4}
+:root{--verde:#0d2a5c;--verde2:#0077b6;--rojo:#c62828;--papel:#e8eef8;--tinta:#0d2a5c;--linea:#c3d2ea}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--papel);color:var(--tinta);padding-bottom:110px}
 header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:16px;background:var(--verde);color:#fff;position:sticky;top:0;z-index:10}
@@ -13,7 +13,7 @@ header p{margin:4px 0 0;opacity:.9;text-transform:capitalize}
 .update.pending{background:#ffd400;color:#111}
 main{max-width:760px;margin:0 auto;padding:14px}
 .hidden{display:none!important}
-.card{background:#fff;border:1px solid var(--linea);border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 2px 8px #0001}
+.card{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:16px;margin:14px 0;box-shadow:0 2px 8px #0001}
 h2{margin-top:0}
 .hint{color:#5a645e;font-size:.94em}
 label{display:block;margin:10px 0;font-weight:600}
@@ -46,7 +46,7 @@ button{cursor:pointer;font:inherit}
 .nav-periodo{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .nav-periodo h2{margin:8px 0;text-transform:capitalize;text-align:center}
 .nav-periodo button{width:48px;height:48px;border-radius:12px;border:1.5px solid #b9bfae;background:#fff;font-size:1.1em}
-.dia-bloque{background:#fff;border:1px solid var(--linea);border-radius:16px;padding:14px 16px;margin:12px 0}
+.dia-bloque{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:14px 16px;margin:12px 0}
 .dia-bloque h3{margin:0 0 6px;text-transform:capitalize;display:flex;justify-content:space-between}
 table{width:100%;border-collapse:collapse}
 th,td{padding:9px 6px;border-bottom:1px solid var(--linea);text-align:right}
