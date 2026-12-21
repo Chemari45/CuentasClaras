@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0d2a5c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="app.css?v=7">
+<link rel="stylesheet" href="app.css?v=8">
 </head>
 <body>
 <header>
@@ -21,6 +21,7 @@
     </div>
   </div>
   <nav class="tabs" aria-label="Vistas">
+    <button data-view="gastos">En qué se va</button>
     <button data-view="hoy" class="on">Hoy</button>
     <button data-view="semana">Semana</button>
     <button data-view="mes">Mes</button>
@@ -30,6 +31,26 @@
 </header>
 
 <main>
+  <section id="view-gastos" class="hidden">
+    <div class="card">
+      <h2>¿En qué se va el dinero?</h2>
+      <div class="tipo-row" role="group" aria-label="Periodo">
+        <button class="tipo periodo on-gasto" data-periodo="mes">Este mes</button>
+        <button class="tipo periodo" data-periodo="semana">Esta semana</button>
+      </div>
+      <div class="tipo-row" role="group" aria-label="Periodo 2">
+        <button class="tipo periodo" data-periodo="todo">Todo</button>
+        <button class="tipo periodo" data-periodo="mespasado">Mes pasado</button>
+      </div>
+      <p class="hint" id="gastos-resumen"></p>
+      <div id="lista-categorias"></div>
+    </div>
+    <div class="card hidden" id="categoria-detalle-card">
+      <h2 id="categoria-detalle-titulo"></h2>
+      <div id="categoria-detalle"></div>
+    </div>
+  </section>
+
   <section id="view-hoy">
     <div class="card balance-mes" id="balance-mes"></div>
     <div class="totales" id="totales-hoy"></div>
@@ -55,6 +76,15 @@
             <option>Bizum</option>
             <option>Transferencia</option>
             <option>Domiciliado</option>
+          </select>
+        </label>
+        <label>Categoría
+          <select id="f-categoria">
+            <option value="">Automática (según el concepto)</option>
+            <option>Tabaco</option><option>Cafés y bares</option><option>Comida y supermercado</option>
+            <option>Limpieza y hogar</option><option>Coche y gasolina</option><option>Salud y farmacia</option>
+            <option>Ropa</option><option>Ocio</option><option>Recibos y casa</option>
+            <option>Bizum y transferencias</option><option>Ingresos</option><option>Otros</option>
           </select>
         </label>
         <label>Fecha <input id="f-fecha" type="date"></label>
@@ -137,7 +167,7 @@
 
 
 <script>window.SYNC_CFG={prefix:'cuentasclaras_',file:'cuentasclaras.json',app:'Cuentas claras',keys:['movimientos','ahorros'],syncedLabel:'tus gastos, ingresos y ahorro',secretLabel:'la clave de Gemini',onApplied:function(){if(window.__cuentasRefresh)window.__cuentasRefresh()}};</script>
-<script src="app.js?v=7"></script>
-<script src="sync.js?v=7"></script>
+<script src="app.js?v=8"></script>
+<script src="sync.js?v=8"></script>
 </body>
 </html>

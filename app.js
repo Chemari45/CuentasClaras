@@ -20,7 +20,7 @@ $('#fecha-hoy').textContent=hoy.toLocaleDateString('es-ES',{weekday:'long',day:'
 $('#f-fecha').value=HOY;
 
 function show(view){
- ['hoy','semana','mes','ahorro','gemini'].forEach(v=>$('#view-'+v).classList.toggle('hidden',v!==view));
+ ['gastos','hoy','semana','mes','ahorro','gemini'].forEach(v=>$('#view-'+v).classList.toggle('hidden',v!==view));
  $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view===view));
  window.scrollTo({top:0,behavior:'smooth'});
  render();
@@ -53,7 +53,7 @@ function bindMovs(box){
   const m=movimientos.find(x=>x.id===b.dataset.edit);if(!m)return;
   editando=m.id;setTipo(m.tipo);
   $('#f-concepto').value=m.concepto;$('#f-cantidad').value=m.cantidad;
-  $('#f-metodo').value=m.metodo||'';$('#f-fecha').value=m.fecha;
+  $('#f-metodo').value=m.metodo||'';$('#f-categoria').value=m.categoria||'';$('#f-fecha').value=m.fecha;
   $('#form-titulo').textContent='Editar movimiento';
   $('#guardar').textContent='Guardar cambios';
   $('#cancelar-edicion').classList.remove('hidden');
@@ -178,12 +178,66 @@ $('#ahorro-mic').onclick=()=>{
  rec.onend=()=>{btn.textContent='🎤 Dictar banco y cantidad'};
  try{rec.start()}catch(e){msg.textContent='No se ha podido abrir el micrófono.'}
 };
+const CATEGORIAS=[
+ ['Tabaco',/tabaco|cigarr|marlboro|winston|chester|ducados|vape|mechero/i],
+ ['Cafés y bares',/caf[eé]|bar\b|cerveza|caña|almuerzo|desayuno|tapa|vermut/i],
+ ['Comida y supermercado',/mercadona|consum|charter|carrefour|lidl|dia\b|supermercado|comida|panader|carne|pescado|fruta|verdura|compra/i],
+ ['Limpieza y hogar',/limpieza|lej[ií]a|detergente|suavizante|papel|hogar|ferreter/i],
+ ['Coche y gasolina',/gasolina|gasolinera|di[eé]sel|coche|taller|itv|parking|peaje|multa/i],
+ ['Salud y farmacia',/farmacia|medicina|m[eé]dico|dentista|salud|pastillas/i],
+ ['Ropa',/ropa|zapatos|zapatillas|camiseta|pantal|chaqueta|calvin/i],
+ ['Ocio',/cine|restaurante|cena|comida fuera|viaje|hotel|ocio|libro|juego/i],
+ ['Recibos y casa',/luz|agua|gas\b|internet|m[oó]vil|jazztel|alquiler|hipoteca|seguro|recibo|comunidad/i],
+ ['Bizum y transferencias',/bizum|transferencia/i],
+];
+function categoriaDe(m){
+ if(m.categoria)return m.categoria;
+ if(m.tipo==='ingreso')return 'Ingresos';
+ for(const [nombre,rx] of CATEGORIAS)if(rx.test(m.concepto))return nombre;
+ return 'Otros';
+}
+let periodoGastos='mes';
+function rangoPeriodo(){
+ const y=hoy.getFullYear(),mo=hoy.getMonth();
+ if(periodoGastos==='mes')return[f=>f.startsWith(y+'-'+String(mo+1).padStart(2,'0')),'este mes'];
+ if(periodoGastos==='mespasado'){const d=new Date(y,mo-1,1);const p=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');return[f=>f.startsWith(p),'el mes pasado']}
+ if(periodoGastos==='semana'){const ini=lunesDe(HOY);const fin=sumaDias(ini,6);return[f=>f>=ini&&f<=fin,'esta semana']}
+ return[()=>true,'en total'];
+}
+function renderGastos(){
+ const [enRango,etiqueta]=rangoPeriodo();
+ const gastos=movimientos.filter(m=>m.tipo==='gasto'&&enRango(m.fecha));
+ const total=gastos.reduce((a,m)=>a+m.cantidad,0);
+ const grupos={};
+ gastos.forEach(m=>{const c=categoriaDe(m);(grupos[c]=grupos[c]||[]).push(m)});
+ const orden=Object.entries(grupos).map(([c,ms])=>[c,ms.reduce((a,m)=>a+m.cantidad,0),ms]).sort((a,b)=>b[1]-a[1]);
+ $('#gastos-resumen').textContent=gastos.length?`Gastos de ${etiqueta}: ${eur(total)} en ${gastos.length} movimientos. Toca una categoría para ver el detalle.`:`Sin gastos apuntados ${etiqueta}.`;
+ $('#lista-categorias').innerHTML=orden.length?orden.map(([c,suma,ms])=>{
+  const pct=total?Math.round(suma/total*100):0;
+  return `<div class="cat" data-cat="${esc(c)}"><div class="cat-top"><span class="concepto">${esc(c)}</span><span class="cantidad gasto">${eur(suma)} · ${pct}%</span></div>
+  <div class="barra"><div style="width:${pct}%"></div></div>
+  <div class="detalle">${ms.length} ${ms.length===1?'movimiento':'movimientos'}</div></div>`}).join('')
+ :'<p class="vacio">Apunta gastos y aquí verás en qué se va: tabaco, cafés, comida, limpieza…</p>';
+ $('#lista-categorias').querySelectorAll('[data-cat]').forEach(el=>el.onclick=()=>{
+  const c=el.dataset.cat;const ms=(grupos[c]||[]).slice().sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  $('#categoria-detalle-card').classList.remove('hidden');
+  $('#categoria-detalle-titulo').textContent=c+' · '+eur(ms.reduce((a,m)=>a+m.cantidad,0));
+  $('#categoria-detalle').innerHTML=ms.map(m=>`<div class="mov"><div><div class="concepto">${esc(m.concepto)}</div><div class="detalle">${fechaLarga(m.fecha)}${m.metodo?' · '+esc(m.metodo):''}</div></div><span class="cantidad gasto">−${eur(m.cantidad)}</span></div>`).join('');
+  $('#categoria-detalle-card').scrollIntoView({behavior:'smooth'});
+ });
+}
+document.querySelectorAll('.periodo').forEach(b=>b.onclick=()=>{
+ periodoGastos=b.dataset.periodo;
+ document.querySelectorAll('.periodo').forEach(x=>x.classList.toggle('on-gasto',x===b));
+ $('#categoria-detalle-card').classList.add('hidden');
+ renderGastos();
+});
 function render(){
  movimientos=store.get('movimientos',[]);
  ahorros=store.get('ahorros',[]);
  renderBalanceMes();
  renderDia(HOY,$('#lista-hoy'),$('#totales-hoy'));
- renderSemana();renderMes();renderAhorro();
+ renderSemana();renderMes();renderAhorro();renderGastos();
 }
 window.__cuentasRefresh=render;
 
@@ -202,7 +256,7 @@ $('#tipo-ingreso').onclick=()=>setTipo('ingreso');
 
 function limpiarForm(){
  editando=null;setTipo('gasto');
- $('#f-concepto').value='';$('#f-cantidad').value='';$('#f-metodo').value='';$('#f-fecha').value=HOY;
+ $('#f-concepto').value='';$('#f-cantidad').value='';$('#f-metodo').value='';$('#f-categoria').value='';$('#f-fecha').value=HOY;
  $('#form-titulo').textContent='Añadir movimiento';$('#guardar').textContent='Guardar';
  $('#cancelar-edicion').classList.add('hidden');
 }
@@ -212,7 +266,7 @@ $('#guardar').onclick=()=>{
  const cantidad=parseFloat(String($('#f-cantidad').value).replace(',','.'));
  if(!concepto){alert('Pon el concepto: por ejemplo, Mercadona.');$('#f-concepto').focus();return}
  if(!(cantidad>0)){alert('Pon la cantidad en euros.');$('#f-cantidad').focus();return}
- const datos={tipo,concepto,cantidad:Math.round(cantidad*100)/100,metodo:$('#f-metodo').value,fecha:$('#f-fecha').value||HOY};
+ const datos={tipo,concepto,cantidad:Math.round(cantidad*100)/100,metodo:$('#f-metodo').value,categoria:$('#f-categoria').value||undefined,fecha:$('#f-fecha').value||HOY};
  if(editando){
   const m=movimientos.find(x=>x.id===editando);
   if(m)Object.assign(m,datos);
