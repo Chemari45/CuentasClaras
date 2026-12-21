@@ -262,7 +262,7 @@ $('#mic-btn').onclick=()=>{
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){show('hoy');msg.textContent='Este navegador no permite dictar por voz. Prueba con Chrome en el móvil, o escríbelo en el formulario.';return}
  const rec=new SR();rec.lang='es-ES';rec.interimResults=false;rec.maxAlternatives=1;
- btn.classList.add('listening');btn.innerHTML='🎤<span>Escuchando… di el gasto o ingreso</span>';
+ btn.classList.add('listening');btn.innerHTML='🎤';
  rec.onresult=e=>{
   const texto=e.results[0][0].transcript;
   const p=parseVoz(texto);
@@ -275,7 +275,7 @@ $('#mic-btn').onclick=()=>{
   $('#form-card').scrollIntoView({behavior:'smooth'});
  };
  rec.onerror=e=>{show('hoy');msg.textContent=e.error==='not-allowed'?'Sin permiso de micrófono: actívalo para esta aplicación si quieres dictar.':'No se ha podido escuchar. Inténtalo otra vez.'};
- rec.onend=()=>{btn.classList.remove('listening');btn.innerHTML='🎤<span>Dictar gasto o ingreso</span>'};
+ rec.onend=()=>{btn.classList.remove('listening');btn.innerHTML='🎤'};
  try{rec.start()}catch(e){msg.textContent='No se ha podido abrir el micrófono.'}
 };
 
