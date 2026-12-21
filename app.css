@@ -63,3 +63,10 @@ th:first-child,td:first-child{text-align:left;text-transform:capitalize}
 #sync-box input{width:100%;box-sizing:border-box;margin-top:4px}
 .syncsteps{margin:10px 0;padding-left:22px;line-height:1.55}
 .import-label{margin-top:12px}
+
+.balance-mes{text-align:center}
+.balance-mes small{display:block;color:#5a645e;font-weight:700}
+.balance-mes .grande{font-size:2.2em;font-weight:900}
+.balance-mes .pos{color:var(--verde2)}
+.balance-mes .neg{color:var(--rojo)}
+.balance-mes .detalle{color:#5a645e;margin-top:4px}

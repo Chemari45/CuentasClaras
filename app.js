@@ -8,6 +8,8 @@ const store={
  set(k,v){localStorage.setItem('cuentasclaras_'+k,JSON.stringify(v));if(window.SyncApp)SyncApp.changed()}
 };
 let movimientos=store.get('movimientos',[]);
+let ahorros=store.get('ahorros',[]);
+let editandoAhorro=null;
 let tipo='gasto', editando=null;
 const hoy=new Date();
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -18,7 +20,7 @@ $('#fecha-hoy').textContent=hoy.toLocaleDateString('es-ES',{weekday:'long',day:'
 $('#f-fecha').value=HOY;
 
 function show(view){
- ['hoy','semana','mes','gemini'].forEach(v=>$('#view-'+v).classList.toggle('hidden',v!==view));
+ ['hoy','semana','mes','ahorro','gemini'].forEach(v=>$('#view-'+v).classList.toggle('hidden',v!==view));
  $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view===view));
  window.scrollTo({top:0,behavior:'smooth'});
  render();
@@ -98,10 +100,90 @@ function renderMes(){
  $('#lista-mes').innerHTML=ordenados.length?`<div class="card"><h2>Movimientos del mes</h2>${ordenados.map(m=>htmlMov(m).replace('class="detalle">','class="detalle">'+new Date(m.fecha+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'})+' · ')).join('')}</div>`:'';
  bindMovs($('#lista-mes'));
 }
+function totalAhorro(){return ahorros.reduce((a,x)=>a+x.cantidad,0)}
+function balanceMesActual(){
+ const prefijo=hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0');
+ return totales(movimientos.filter(m=>m.fecha.startsWith(prefijo)));
+}
+function renderBalanceMes(){
+ const t=balanceMesActual(), ah=totalAhorro();
+ $('#balance-mes').innerHTML=`<small>Balance de ${hoy.toLocaleDateString('es-ES',{month:'long'})} · lo que te queda</small>
+ <div class="grande ${t.bal>=0?'pos':'neg'}">${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))}</div>
+ <div class="detalle">Ingresos +${eur(t.ing)} · Gastos −${eur(t.gas)}</div>
+ <div class="detalle">Ahorro en bancos: <strong>${eur(ah)}</strong> · Total general: <strong>${eur(t.bal+ah)}</strong></div>`;
+}
+function renderAhorro(){
+ const t=balanceMesActual(), ah=totalAhorro();
+ $('#balance-ahorro').innerHTML=`<small>Ahorro total en bancos</small>
+ <div class="grande pos">${eur(ah)}</div>
+ <div class="detalle">Balance del mes: ${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))} · Total general (mes + ahorro): <strong>${eur(t.bal+ah)}</strong></div>`;
+ const box=$('#lista-ahorro');
+ box.innerHTML=ahorros.length?ahorros.map(x=>`<div class="mov"><div><div class="concepto">🏦 ${esc(x.banco)}</div></div>
+ <div style="display:flex;align-items:center;gap:8px"><span class="cantidad ingreso">${eur(x.cantidad)}</span>
+ <span class="acciones"><button data-edit-ahorro="${x.id}" title="Editar">✏️</button><button data-del-ahorro="${x.id}" title="Borrar">🗑️</button></span></div></div>`).join('')
+ :'<p class="vacio">Todavía no has apuntado ningún banco. Añade el primero abajo, por voz o escrito.</p>';
+ box.querySelectorAll('[data-del-ahorro]').forEach(b=>b.onclick=()=>{
+  const x=ahorros.find(y=>y.id===b.dataset.delAhorro);
+  if(x&&confirm(`¿Borrar «${x.banco}» (${eur(x.cantidad)}) del ahorro?`)){
+   ahorros=ahorros.filter(y=>y.id!==x.id);store.set('ahorros',ahorros);render();
+  }});
+ box.querySelectorAll('[data-edit-ahorro]').forEach(b=>b.onclick=()=>{
+  const x=ahorros.find(y=>y.id===b.dataset.editAhorro);if(!x)return;
+  editandoAhorro=x.id;$('#a-banco').value=x.banco;$('#a-cantidad').value=x.cantidad;
+  $('#ahorro-form-titulo').textContent='Editar banco o cuenta';
+  $('#ahorro-guardar').textContent='Guardar cambios';
+  $('#ahorro-cancelar').classList.remove('hidden');
+  $('#ahorro-form-card').scrollIntoView({behavior:'smooth'});
+ });
+}
+function limpiarAhorroForm(){
+ editandoAhorro=null;$('#a-banco').value='';$('#a-cantidad').value='';
+ $('#ahorro-form-titulo').textContent='Añadir banco o cuenta';
+ $('#ahorro-guardar').textContent='Guardar';
+ $('#ahorro-cancelar').classList.add('hidden');
+}
+$('#ahorro-cancelar').onclick=limpiarAhorroForm;
+$('#ahorro-guardar').onclick=()=>{
+ const banco=$('#a-banco').value.trim();
+ const cantidad=parseFloat(String($('#a-cantidad').value).replace(',','.'));
+ if(!banco){alert('Pon el banco o la cuenta: por ejemplo, BBVA.');$('#a-banco').focus();return}
+ if(!(cantidad>=0)){alert('Pon la cantidad que hay.');$('#a-cantidad').focus();return}
+ const datos={banco,cantidad:Math.round(cantidad*100)/100};
+ if(editandoAhorro){const x=ahorros.find(y=>y.id===editandoAhorro);if(x)Object.assign(x,datos)}
+ else ahorros.push({id:uid(),ts:Date.now(),...datos});
+ store.set('ahorros',ahorros);
+ $('#ahorro-voice-msg').textContent='✅ Guardado: '+banco+' · '+eur(datos.cantidad);
+ limpiarAhorroForm();render();
+};
+function parseVozAhorro(texto){
+ const p=parseVoz(texto);
+ let banco=p.concepto.replace(/\bahorro\b/gi,'').replace(/\bbanco\b/gi,'').replace(/\s+/g,' ').trim();
+ if(banco)banco=banco.charAt(0).toUpperCase()+banco.slice(1);
+ return{banco,cantidad:p.cantidad};
+}
+$('#ahorro-mic').onclick=()=>{
+ const btn=$('#ahorro-mic'),msg=$('#ahorro-voice-msg');
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){msg.textContent='Este navegador no permite dictar por voz. Prueba con Chrome en el móvil, o escríbelo.';return}
+ const rec=new SR();rec.lang='es-ES';rec.interimResults=false;rec.maxAlternatives=1;
+ btn.textContent='🎤 Escuchando… di el banco y la cantidad';
+ rec.onresult=e=>{
+  const texto=e.results[0][0].transcript;
+  const p=parseVozAhorro(texto);
+  if(p.banco)$('#a-banco').value=p.banco;
+  if(p.cantidad!=null)$('#a-cantidad').value=p.cantidad;
+  msg.textContent='🎤 «'+texto+'» → revísalo y toca Guardar.';
+ };
+ rec.onerror=e=>{msg.textContent=e.error==='not-allowed'?'Sin permiso de micrófono: actívalo para esta aplicación si quieres dictar.':'No se ha podido escuchar. Inténtalo otra vez.'};
+ rec.onend=()=>{btn.textContent='🎤 Dictar banco y cantidad'};
+ try{rec.start()}catch(e){msg.textContent='No se ha podido abrir el micrófono.'}
+};
 function render(){
  movimientos=store.get('movimientos',[]);
+ ahorros=store.get('ahorros',[]);
+ renderBalanceMes();
  renderDia(HOY,$('#lista-hoy'),$('#totales-hoy'));
- renderSemana();renderMes();
+ renderSemana();renderMes();renderAhorro();
 }
 window.__cuentasRefresh=render;
 
@@ -232,7 +314,7 @@ Pregunta: ${q}`;
 
 /* ---- Copia de seguridad ---- */
 $('#export-data').onclick=()=>{
- const data={app:'cuentasclaras',version:1,exported:new Date().toISOString(),movimientos};
+ const data={app:'cuentasclaras',version:1,exported:new Date().toISOString(),movimientos,ahorros};
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
  a.download='cuentas-claras-copia.json';a.click();URL.revokeObjectURL(a.href);
@@ -242,7 +324,7 @@ $('#import-data').onchange=async e=>{
  try{
   const data=JSON.parse(await f.text());
   if(data.app!=='cuentasclaras'||!Array.isArray(data.movimientos))throw new Error('formato');
-  movimientos=data.movimientos;store.set('movimientos',movimientos);render();alert('Copia importada.');
+  movimientos=data.movimientos;ahorros=Array.isArray(data.ahorros)?data.ahorros:[];store.set('movimientos',movimientos);store.set('ahorros',ahorros);render();alert('Copia importada.');
  }catch(err){alert('Ese archivo no es una copia válida de Cuentas claras.')}
 };
 
