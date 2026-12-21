@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuentas claras</title>
+<meta name="theme-color" content="#14532d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css?v=1">
+</head>
+<body>
+<header>
+  <div class="cab">
+    <h1>🧾 Cuentas claras</h1>
+    <p id="fecha-hoy"></p>
+  </div>
+  <div class="cab-der">
+    <nav class="tabs" aria-label="Vistas">
+      <button data-view="hoy" class="on">Hoy</button>
+      <button data-view="semana">Semana</button>
+      <button data-view="mes">Mes</button>
+      <button data-view="gemini">Gemini</button>
+    </nav>
+    <button id="update-btn" class="update ok">● Actualizado</button>
+  </div>
+</header>
+
+<main>
+  <section id="view-hoy">
+    <div class="totales" id="totales-hoy"></div>
+    <div class="card">
+      <h2 id="titulo-dia">Movimientos de hoy</h2>
+      <div id="lista-hoy"></div>
+    </div>
+    <div class="card" id="form-card">
+      <h2 id="form-titulo">Añadir movimiento</h2>
+      <p class="hint">Dicta con el micro de abajo o escríbelo aquí. Ejemplos: «gasto, 20 euros, Mercadona», «Bizum, 15 euros, a Juan», «ingreso, 100 euros, sueldo».</p>
+      <div class="tipo-row" role="group" aria-label="Tipo de movimiento">
+        <button id="tipo-gasto" class="tipo on-gasto">− Gasto</button>
+        <button id="tipo-ingreso" class="tipo">+ Ingreso</button>
+      </div>
+      <label>Concepto <input id="f-concepto" placeholder="Mercadona, alquiler, sueldo…"></label>
+      <div class="fila">
+        <label>Cantidad (€) <input id="f-cantidad" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></label>
+        <label>Cómo
+          <select id="f-metodo">
+            <option value="">Sin decir</option>
+            <option>Tarjeta</option>
+            <option>Efectivo</option>
+            <option>Bizum</option>
+            <option>Transferencia</option>
+            <option>Domiciliado</option>
+          </select>
+        </label>
+        <label>Fecha <input id="f-fecha" type="date"></label>
+      </div>
+      <p class="voice-msg" id="voice-msg"></p>
+      <button id="guardar" class="primary big">Guardar</button>
+      <button id="cancelar-edicion" class="hidden">Cancelar edición</button>
+    </div>
+  </section>
+
+  <section id="view-semana" class="hidden">
+    <div class="nav-periodo">
+      <button id="sem-antes">◀</button>
+      <h2 id="sem-titulo"></h2>
+      <button id="sem-despues">▶</button>
+    </div>
+    <div class="totales" id="totales-semana"></div>
+    <div id="lista-semana"></div>
+  </section>
+
+  <section id="view-mes" class="hidden">
+    <div class="nav-periodo">
+      <button id="mes-antes">◀</button>
+      <h2 id="mes-titulo"></h2>
+      <button id="mes-despues">▶</button>
+    </div>
+    <div class="totales" id="totales-mes"></div>
+    <div class="card">
+      <table id="tabla-mes">
+        <thead><tr><th>Día</th><th>Ingresos</th><th>Gastos</th><th>Balance</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div id="lista-mes"></div>
+  </section>
+
+  <section id="view-gemini" class="hidden">
+    <div class="card">
+      <h2>Consultar a Gemini</h2>
+      <p class="hint">Pega tu clave de Gemini una vez: queda guardada solo en este dispositivo, no se sincroniza ni va en el código. Al preguntar, se le mandan los totales y movimientos del mes que estés viendo para que pueda responder con tus números.</p>
+      <label>Clave de Gemini <input id="gemini-key" type="password" placeholder="Pega aquí tu clave"></label>
+      <button id="save-gemini-key" class="primary">Guardar clave</button>
+      <div class="presets">
+        <button class="preset" data-q="¿En qué estoy gastando más este mes? Dame el resumen por conceptos.">¿En qué gasto más?</button>
+        <button class="preset" data-q="Hazme un resumen claro de mis ingresos, gastos y balance de este mes.">Resumen del mes</button>
+        <button class="preset" data-q="¿Dónde podría recortar gastos sin que se note mucho? Sé concreto con mis números.">¿Dónde recorto?</button>
+      </div>
+      <label>Tu pregunta <textarea id="ai-question" rows="3" placeholder="Pregunta lo que quieras sobre tus cuentas…"></textarea></label>
+      <button id="ask-ai" class="primary big">Preguntar a Gemini</button>
+      <pre id="ai-answer" class="hidden"></pre>
+    </div>
+    <div class="card">
+      <h2>Sincronización y copia</h2>
+      <div id="sync-box"></div>
+      <p id="sync-msg" class="hint"></p>
+      <button id="export-data">Descargar copia de mis movimientos</button>
+      <label class="import-label">Importar copia <input id="import-data" type="file" accept=".json"></label>
+    </div>
+  </section>
+</main>
+
+<button id="mic-btn" aria-label="Añadir por voz">🎤<span>Dictar gasto o ingreso</span></button>
+
+<script>window.SYNC_CFG={prefix:'cuentasclaras_',file:'cuentasclaras.json',app:'Cuentas claras',keys:['movimientos'],syncedLabel:'tus gastos e ingresos',secretLabel:'la clave de Gemini',onApplied:function(){if(window.__cuentasRefresh)window.__cuentasRefresh()}};</script>
+<script src="app.js?v=1"></script>
+<script src="sync.js?v=1"></script>
+</body>
+</html>
