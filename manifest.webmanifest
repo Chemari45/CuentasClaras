@@ -1,1 +1,18 @@
-{"background_color":"#e8eef8","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"icon.svg","type":"image/svg+xml"}],"lang":"es","name":"Cuentas claras","scope":"./","short_name":"Cuentas claras","start_url":"./","theme_color":"#0d2a5c"}
+{
+ "background_color": "#e8eef8",
+ "display": "standalone",
+ "icons": [
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  }
+ ],
+ "lang": "es",
+ "name": "Cuentas claras",
+ "scope": "./",
+ "short_name": "Cuentas claras",
+ "start_url": "./",
+ "theme_color": "#0d2a5c"
+}
