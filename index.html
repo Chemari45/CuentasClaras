@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0d2a5c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="app.css?v=8">
+<link rel="stylesheet" href="app.css?v=9">
 </head>
 <body>
 <header>
@@ -60,7 +60,7 @@
     </div>
     <div class="card" id="form-card">
       <h2 id="form-titulo">Añadir movimiento</h2>
-      <p class="hint">Dicta con el micro azul de abajo a la derecha o escríbelo aquí. Ejemplos: «gasto, 20 euros, Mercadona», «Bizum, 15 euros, a Juan», «ingreso, 100 euros, sueldo».</p>
+      <p class="hint">Toca el micro azul de abajo a la derecha una vez y dicta: se guarda solo, sin tocar Guardar, y te lo confirma en voz alta. Ejemplos: «gasto, 20 euros, Mercadona», «Bizum, 15 euros, a Juan», «ingreso, 100 euros, sueldo». Sigue escuchando para dictar varios seguidos; toca el micro rojo para parar. O escríbelo aquí.</p>
       <div class="tipo-row" role="group" aria-label="Tipo de movimiento">
         <button id="tipo-gasto" class="tipo on-gasto">− Gasto</button>
         <button id="tipo-ingreso" class="tipo">+ Ingreso</button>
@@ -129,7 +129,7 @@
     </div>
     <div class="card" id="ahorro-form-card">
       <h2 id="ahorro-form-titulo">Añadir banco o cuenta</h2>
-      <p class="hint">Dicta con el botón de abajo o escríbelo: «ahorro, BBVA, 5000 euros». Cuando cambie el saldo, edítalo y pon la cantidad nueva.</p>
+      <p class="hint">Dicta con el botón de abajo y se guarda solo: «ahorro, BBVA, 5000 euros». Si ese banco ya existe, actualiza su saldo. O escríbelo aquí.</p>
       <label>Banco o cuenta <input id="a-banco" placeholder="BBVA, Santander, efectivo en casa…"></label>
       <label>Cantidad que hay (€) <input id="a-cantidad" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></label>
       <p class="voice-msg" id="ahorro-voice-msg"></p>
@@ -167,7 +167,7 @@
 
 
 <script>window.SYNC_CFG={prefix:'cuentasclaras_',file:'cuentasclaras.json',app:'Cuentas claras',keys:['movimientos','ahorros'],syncedLabel:'tus gastos, ingresos y ahorro',secretLabel:'la clave de Gemini',onApplied:function(){if(window.__cuentasRefresh)window.__cuentasRefresh()}};</script>
-<script src="app.js?v=8"></script>
-<script src="sync.js?v=8"></script>
+<script src="app.js?v=9"></script>
+<script src="sync.js?v=9"></script>
 </body>
 </html>

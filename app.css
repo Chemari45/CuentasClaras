@@ -79,3 +79,7 @@ th:first-child,td:first-child{text-align:left;text-transform:capitalize}
 .cat .detalle{color:#5a645e;font-size:.9em;margin-top:4px}
 .barra{height:12px;background:var(--papel);border-radius:999px;margin-top:8px;overflow:hidden}
 .barra>div{height:100%;background:var(--verde2);border-radius:999px;min-width:4px}
+
+#deshacer-voz{margin-left:8px;padding:6px 12px;border-radius:999px;border:2px solid #0077b6;background:#fff;color:#005f8f;font-weight:800}
+#mic-btn.listening{animation:pulso-micro 1.2s infinite}
+@keyframes pulso-micro{0%{box-shadow:0 0 0 0 rgba(200,30,30,.55)}100%{box-shadow:0 0 0 22px rgba(200,30,30,0)}}

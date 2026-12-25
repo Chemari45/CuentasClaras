@@ -161,20 +161,39 @@ function parseVozAhorro(texto){
  if(banco)banco=banco.charAt(0).toUpperCase()+banco.slice(1);
  return{banco,cantidad:p.cantidad};
 }
-$('#ahorro-mic').onclick=()=>{
+function guardarAhorroDesdeVoz(texto){
+ const p=parseVozAhorro(texto);
+ const msg=$('#ahorro-voice-msg');
+ if(!p.banco||p.cantidad==null){
+  if(p.banco)$('#a-banco').value=p.banco;
+  if(p.cantidad!=null)$('#a-cantidad').value=p.cantidad;
+  msg.textContent='🎤 «'+texto+'» → no he pillado '+(p.banco?'la cantidad':'el banco')+'. Dilo otra vez: «ahorro, BBVA, 5000 euros».';
+  hablar('No lo he pillado. Dilo otra vez.');
+  return false;
+ }
+ const existente=ahorros.find(x=>x.banco.toLowerCase()===p.banco.toLowerCase());
+ if(existente)existente.cantidad=Math.round(p.cantidad*100)/100;
+ else ahorros.push({id:uid(),ts:Date.now(),banco:p.banco,cantidad:Math.round(p.cantidad*100)/100});
+ store.set('ahorros',ahorros);limpiarAhorroForm();render();
+ msg.textContent='✅ Guardado solo: '+p.banco+' · '+eur(p.cantidad);
+ hablar('Guardado. '+p.banco+', '+eur(p.cantidad).replace('€','euros')+'.');
+ return true;
+}
+$('#ahorro-mic').onclick=async()=>{
  const btn=$('#ahorro-mic'),msg=$('#ahorro-voice-msg');
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){msg.textContent='Este navegador no permite dictar por voz. Prueba con Chrome en el móvil, o escríbelo.';return}
- const rec=new SR();rec.lang='es-ES';rec.interimResults=false;rec.maxAlternatives=1;
- btn.textContent='🎤 Escuchando… di el banco y la cantidad';
+ if(!(await pedirPermisoMicro(msg)))return;
+ const rec=new SR();rec.lang='es-ES';rec.interimResults=true;rec.maxAlternatives=1;
+ btn.textContent='🔴 Escuchando… di el banco y la cantidad';
  rec.onresult=e=>{
-  const texto=e.results[0][0].transcript;
-  const p=parseVozAhorro(texto);
-  if(p.banco)$('#a-banco').value=p.banco;
-  if(p.cantidad!=null)$('#a-cantidad').value=p.cantidad;
-  msg.textContent='🎤 «'+texto+'» → revísalo y toca Guardar.';
+  for(let i=e.resultIndex;i<e.results.length;i++){
+   const texto=e.results[i][0].transcript;
+   if(e.results[i].isFinal)guardarAhorroDesdeVoz(texto.trim());
+   else msg.textContent='🎤 '+texto+'…';
+  }
  };
- rec.onerror=e=>{msg.textContent=e.error==='not-allowed'?'Sin permiso de micrófono: actívalo para esta aplicación si quieres dictar.':'No se ha podido escuchar. Inténtalo otra vez.'};
+ rec.onerror=e=>{msg.textContent=errorVoz(e.error)};
  rec.onend=()=>{btn.textContent='🎤 Dictar banco y cantidad'};
  try{rec.start()}catch(e){msg.textContent='No se ha podido abrir el micrófono.'}
 };
@@ -278,59 +297,159 @@ $('#guardar').onclick=()=>{
  limpiarForm();render();
 };
 
-/* ---- Voz: dictar gasto o ingreso ---- */
-const NUM_WORDS={cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciséis:16,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintidós:22,veintidos:22,veintitrés:23,veintitres:23,veinticuatro:24,veinticinco:25,veintiséis:26,veintiseis:26,veintisiete:27,veintiocho:28,veintinueve:29,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100,doscientos:200,trescientos:300,cuatrocientos:400,quinientos:500,mil:1000};
+/* ---- Voz: dictar gasto o ingreso, se guarda solo ---- */
+const NUM_WORDS={cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciséis:16,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintiún:21,veintiun:21,veintidós:22,veintidos:22,veintitrés:23,veintitres:23,veinticuatro:24,veinticinco:25,veintiséis:26,veintiseis:26,veintisiete:27,veintiocho:28,veintinueve:29,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100,doscientos:200,doscientas:200,trescientos:300,trescientas:300,cuatrocientos:400,cuatrocientas:400,quinientos:500,quinientas:500,seiscientos:600,setecientos:700,ochocientos:800,novecientos:900,mil:1000};
+function numeroDePalabras(frase){
+ const palabras=frase.split(/\s+/).filter(p=>p&&p!=='y');
+ if(!palabras.length||!palabras.every(p=>p in NUM_WORDS))return null;
+ let total=0,actual=0;
+ for(const p of palabras){
+  const v=NUM_WORDS[p];
+  if(v===1000){actual=(actual||1)*1000;total+=actual;actual=0}
+  else actual+=v;
+ }
+ return total+actual;
+}
 function parseVoz(texto){
- const t=' '+texto.toLowerCase().normalize('NFC').replace(/(\d),(\d)/g,'$1PUNTO$2').replace(/[.,;]/g,' ').replace(/PUNTO/g,'.')+' ';
+ const t=' '+texto.toLowerCase().normalize('NFC').replace(/€/g,' euros ').replace(/[;]/g,' ').replace(/\s+/g,' ')+' ';
  const out={tipo:'gasto',metodo:'',cantidad:null,concepto:''};
- if(/\b(ingreso|ingresado|cobrado|cobro|me han pagado|nómina|nomina|sueldo|pensión|pension)\b/.test(t)&&!/\bgasto\b/.test(t))out.tipo='ingreso';
+ if(/\b(ingreso|ingresado|ingresada|cobrado|cobrada|cobro|me han pagado|me han ingresado|me han hecho un bizum|bizum recibido|nómina|nomina|sueldo|pensión|pension)\b/.test(t)&&!/\bgasto\b/.test(t))out.tipo='ingreso';
  if(/\bbizum\b/.test(t))out.metodo='Bizum';
  else if(/\btransferencia\b/.test(t))out.metodo='Transferencia';
  else if(/\btarjeta\b/.test(t))out.metodo='Tarjeta';
  else if(/\befectivo\b/.test(t))out.metodo='Efectivo';
  else if(/\bdomiciliado\b/.test(t))out.metodo='Domiciliado';
- const numRe=/(\d+(?:\.\d+)?(?:\s*(?:con|y)\s*\d+)?|[a-záéíóúñ]+(?:\s+(?:y\s+)?[a-záéíóúñ]+)*)\s*(?:euros?|€)/;
- const m=t.match(numRe);
  let resto=t;
- if(m){
-  const parte=m[1].trim();
-  const digitos=parte.match(/\d+(?:\.\d+)?/g);
-  if(digitos){
-   out.cantidad=digitos[0].includes('.')?parseFloat(digitos[0]):parseFloat(digitos[0]+(digitos[1]?'.'+digitos[1].padEnd(2,'0').slice(0,2):''));
-  }else{
-   const palabras=parte.split(/\s+y\s+|\s+/).filter(Boolean);
-   let total=0,ok=false;
-   for(const p of palabras)if(p in NUM_WORDS){total+=NUM_WORDS[p];ok=true}
-   if(ok)out.cantidad=total;
+ const digitos=t.match(/(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:euros?)?\b(?:\s*(?:con|y)\s*(\d{1,2})\s*(?:céntimos|centimos)?)?/);
+ if(digitos){
+  let entero=digitos[1].replace(/\.(?=\d{3}\b)/g,'').replace(',','.');
+  out.cantidad=parseFloat(entero);
+  if(digitos[2]&&!/[.,]/.test(digitos[1]))out.cantidad+=parseInt(digitos[2].padEnd(2,'0'),10)/100;
+  resto=t.replace(digitos[0],' ');
+ }else{
+  const conEuros=t.match(/([a-záéíóúñ]+(?:\s+(?:y\s+)?[a-záéíóúñ]+){0,5})\s+euros?\b/);
+  if(conEuros){
+   const palabras=conEuros[1].split(/\s+/);
+   for(let i=0;i<palabras.length&&out.cantidad==null;i++){
+    const n=numeroDePalabras(palabras.slice(i).join(' '));
+    if(n!=null){out.cantidad=n;resto=t.replace(palabras.slice(i).join(' ')+' euros',' ');break}
+   }
+   if(out.cantidad!=null){
+    const tras=resto.match(/\b(?:con|y)\s+([a-záéíóúñ]+(?:\s+y\s+[a-záéíóúñ]+)?)(\s+(?:céntimos|centimos))?\b/);
+    if(tras){
+     const cent=numeroDePalabras(tras[1]);
+     if(cent!=null&&cent<100&&(tras[2]||cent>=5)){out.cantidad+=cent/100;resto=resto.replace(tras[0],' ')}
+    }
+   }
   }
-  resto=t.replace(m[0],' ');
  }
  resto=resto
-  .replace(/\b(gasto|gastado|ingreso|ingresado|he pagado|pagado|he cobrado|cobrado|apunta|apúntame|añade|mete|pon|bizum|transferencia|tarjeta|efectivo|domiciliado|euros?|de|en|por|con|un|una)\b/g,' ')
+  .replace(/\b(me han hecho|me han pagado|me han ingresado|gasto|gastado|gastada|me he gastado|he gastado|ingreso|ingresado|ingresada|he pagado|pagado|pagada|he cobrado|cobrado|cobrada|apunta|apúntame|apuntame|añade|anade|mete|pon|ponme|bizum|transferencia|tarjeta|efectivo|domiciliado|euros?|céntimos|centimos|compra|comprado|comprada)\b/g,' ')
+  .replace(/\b(de|en|por|con|un|una|a|al|para|del|la|el|los|las)\b/g,' ')
+  .replace(/[.,]/g,' ')
   .replace(/\s+/g,' ').trim();
  out.concepto=resto?resto.charAt(0).toUpperCase()+resto.slice(1):'';
+ if(out.cantidad!=null)out.cantidad=Math.round(out.cantidad*100)/100;
  return out;
 }
-$('#mic-btn').onclick=()=>{
- const btn=$('#mic-btn'),msg=$('#voice-msg');
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){show('hoy');msg.textContent='Este navegador no permite dictar por voz. Prueba con Chrome en el móvil, o escríbelo en el formulario.';return}
- const rec=new SR();rec.lang='es-ES';rec.interimResults=false;rec.maxAlternatives=1;
- btn.classList.add('listening');btn.innerHTML='🎤';
- rec.onresult=e=>{
-  const texto=e.results[0][0].transcript;
-  const p=parseVoz(texto);
-  show('hoy');setTipo(p.tipo);
+function hablar(texto){
+ try{
+  if(!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(texto);u.lang='es-ES';u.rate=1.05;
+  speechSynthesis.speak(u);
+ }catch(e){}
+}
+function errorVoz(error){
+ if(error==='not-allowed'||error==='service-not-allowed')return 'Sin permiso de micrófono. En el móvil: Ajustes → Aplicaciones → Chrome (o Cuentas claras) → Permisos → Micrófono → Permitir. Luego vuelve y toca el micro.';
+ if(error==='audio-capture')return 'No se detecta micrófono. Revisa que ninguna otra aplicación lo esté usando y toca el micro otra vez.';
+ if(error==='network')return 'El dictado necesita internet y ahora no llega. Revisa la conexión y toca el micro otra vez.';
+ if(error==='no-speech')return 'No te he oído. Toca el micro y di, por ejemplo: «gasto, 20 euros, Mercadona».';
+ return 'No se ha podido escuchar. Toca el micro otra vez y di: «gasto, 20 euros, Mercadona».';
+}
+async function pedirPermisoMicro(msg){
+ try{
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   stream.getTracks().forEach(tr=>tr.stop());
+  }
+  return true;
+ }catch(e){
+  if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')){msg.textContent=errorVoz('not-allowed');return false}
+  return true;
+ }
+}
+function guardarDesdeVoz(texto){
+ const p=parseVoz(texto),msg=$('#voice-msg');
+ show('hoy');
+ if(p.cantidad==null||!(p.cantidad>0)||!p.concepto){
+  setTipo(p.tipo);
   if(p.concepto)$('#f-concepto').value=p.concepto;
   if(p.cantidad!=null)$('#f-cantidad').value=p.cantidad;
   if(p.metodo)$('#f-metodo').value=p.metodo;
   $('#f-fecha').value=HOY;
-  msg.textContent='🎤 «'+texto+'» → revísalo y toca Guardar.';
-  $('#form-card').scrollIntoView({behavior:'smooth'});
+  const falta=p.cantidad==null?'la cantidad':'el concepto';
+  msg.textContent='🎤 «'+texto+'» → no he pillado '+falta+', no lo he guardado. Dilo otra vez completo: «gasto, 20 euros, Mercadona».';
+  hablar('No he pillado '+falta+'. Dilo otra vez completo.');
+  return false;
+ }
+ const datos={tipo:p.tipo,concepto:p.concepto,cantidad:p.cantidad,metodo:p.metodo,fecha:HOY};
+ datos.categoria=categoriaDe(datos);
+ const mov={id:uid(),ts:Date.now(),...datos};
+ movimientos.push(mov);store.set('movimientos',movimientos);limpiarForm();render();
+ const tHoy=totales(movimientos.filter(m=>m.fecha===HOY));
+ msg.innerHTML='✅ Guardado solo: '+(datos.tipo==='gasto'?'−':'+')+eur(datos.cantidad)+' · '+esc(datos.concepto)+(datos.metodo?' · '+esc(datos.metodo):'')+'<br>Balance de hoy: '+(tHoy.bal>=0?'+':'−')+eur(Math.abs(tHoy.bal))+' <button id="deshacer-voz" type="button">Deshacer</button>';
+ const deshacer=$('#deshacer-voz');
+ if(deshacer)deshacer.onclick=()=>{
+  movimientos=movimientos.filter(m=>m.id!==mov.id);store.set('movimientos',movimientos);render();
+  msg.textContent='↩️ Deshecho: '+datos.concepto+' · '+eur(datos.cantidad);
  };
- rec.onerror=e=>{show('hoy');msg.textContent=e.error==='not-allowed'?'Sin permiso de micrófono: actívalo para esta aplicación si quieres dictar.':'No se ha podido escuchar. Inténtalo otra vez.'};
- rec.onend=()=>{btn.classList.remove('listening');btn.innerHTML='🎤'};
- try{rec.start()}catch(e){msg.textContent='No se ha podido abrir el micrófono.'}
+ if(navigator.vibrate)navigator.vibrate(60);
+ hablar('Guardado. '+(datos.tipo==='gasto'?'Gasto':'Ingreso')+' de '+eur(datos.cantidad).replace('€','euros')+', '+datos.concepto+'.');
+ return true;
+}
+let escuchando=false,recActual=null,temporizadorSilencio=null;
+function pararEscucha(mensaje){
+ escuchando=false;clearTimeout(temporizadorSilencio);
+ const btn=$('#mic-btn');btn.classList.remove('listening');btn.innerHTML='🎤';btn.setAttribute('aria-label','Dictar gasto o ingreso por voz');
+ if(recActual){try{recActual.stop()}catch(e){}recActual=null}
+ if(mensaje)$('#voice-msg').textContent=mensaje;
+}
+function armarSilencio(){
+ clearTimeout(temporizadorSilencio);
+ temporizadorSilencio=setTimeout(()=>pararEscucha('🎤 Micro apagado por silencio. Tócalo cuando quieras dictar otro gasto.'),30000);
+}
+$('#mic-btn').onclick=async()=>{
+ const btn=$('#mic-btn'),msg=$('#voice-msg');
+ if(escuchando){pararEscucha('🎤 Micro apagado. Lo dictado ya está guardado.');return}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ show('hoy');
+ if(!SR){msg.textContent='Este navegador no permite dictar por voz. Prueba con Chrome en el móvil, o escríbelo en el formulario.';return}
+ if(!(await pedirPermisoMicro(msg)))return;
+ escuchando=true;btn.classList.add('listening');btn.innerHTML='🔴';btn.setAttribute('aria-label','Parar de escuchar');
+ msg.textContent='🔴 Escuchando… di «gasto, 20 euros, Mercadona». Se guarda solo, sin tocar nada. Toca el micro rojo para parar.';
+ armarSilencio();
+ const arrancar=()=>{
+  if(!escuchando)return;
+  const rec=new SR();recActual=rec;
+  rec.lang='es-ES';rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1;
+  rec.onresult=e=>{
+   armarSilencio();
+   for(let i=e.resultIndex;i<e.results.length;i++){
+    const texto=e.results[i][0].transcript.trim();
+    if(!texto)continue;
+    if(e.results[i].isFinal)guardarDesdeVoz(texto);
+    else msg.textContent='🎤 '+texto+'…';
+   }
+  };
+  rec.onerror=e=>{
+   if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){pararEscucha(errorVoz(e.error));return}
+   if(e.error==='network')msg.textContent=errorVoz('network');
+  };
+  rec.onend=()=>{if(escuchando)setTimeout(arrancar,350)};
+  try{rec.start()}catch(e){setTimeout(arrancar,600)}
+ };
+ arrancar();
 };
 
 /* ---- Gemini ---- */
