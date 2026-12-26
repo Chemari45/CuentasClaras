@@ -511,6 +511,32 @@ function ordenDeVoz(texto){
 }
 
 let pendienteVoz='',pendienteTimer=null,ultimaVoz='',ultimaVozTs=0;
+
+function guardarVariosDesdeVoz(texto){
+ const limpio=texto.replace(/^(añadir|anadir|añade|anade|apunta|apuntar|mete|varios|varias)\s+(varios\s+|varias\s+)?(gastos|ingresos)\s*/i,'');
+ const partes=limpio.split(/(?=\b(?:gasto|gastos|ingreso|ingresos|ingresa)\s+(?:de\s+)?[\d])/i).map(x=>x.trim()).filter(Boolean);
+ if(partes.length<2)return null;
+ const parsed=partes.map(parseVoz).filter(p=>p.cantidad>0&&p.concepto);
+ if(parsed.length<2)return null;
+ const movs=parsed.map(p=>{
+  const datos={tipo:p.tipo,concepto:p.concepto,cantidad:p.cantidad,metodo:p.metodo,fecha:HOY};
+  datos.categoria=categoriaDe(datos);
+  return {id:uid(),ts:Date.now(),...datos};
+ });
+ movimientos.push(...movs);store.set('movimientos',movimientos);limpiarForm();render();sonidoCaja();show('hoy');
+ const msg=$('#voice-msg');
+ const tHoy=totales(movimientos.filter(m=>m.fecha===HOY));
+ msg.innerHTML='✅ Guardados '+movs.length+' de una vez:<br>'+movs.map(m=>(m.tipo==='gasto'?'−':'+')+eur(m.cantidad)+' · '+esc(m.concepto)).join('<br>')+'<br>Balance de hoy: '+(tHoy.bal>=0?'+':'−')+eur(Math.abs(tHoy.bal))+' <button id="deshacer-voz" type="button">Deshacer todos</button>';
+ const deshacer=$('#deshacer-voz');
+ if(deshacer)deshacer.onclick=()=>{
+  const ids=new Set(movs.map(m=>m.id));
+  movimientos=movimientos.filter(m=>!ids.has(m.id));store.set('movimientos',movimientos);render();
+  msg.textContent='↩️ Deshechos los '+movs.length+' movimientos.';
+ };
+ if(navigator.vibrate)navigator.vibrate(60);
+ hablar('Guardados '+movs.length+' movimientos de una vez.');
+ return true;
+}
 function guardarDesdeVoz(textoOriginal){
  let texto=textoOriginal.trim().replace(/ __fin__$/,'');
  const esFin=/__fin__$/.test(textoOriginal.trim());
@@ -518,6 +544,7 @@ function guardarDesdeVoz(textoOriginal){
  if(texto.toLowerCase()===ultimaVoz&&ahora-ultimaVozTs<3000)return true;
  ultimaVoz=texto.toLowerCase();ultimaVozTs=ahora;
  if(pendienteVoz){texto=pendienteVoz+' '+texto;pendienteVoz='';clearTimeout(pendienteTimer)}
+ const varios=guardarVariosDesdeVoz(texto);if(varios!==null)return varios;
  const orden=ordenDeVoz(texto);if(orden!==null)return orden;
  const p=parseVoz(texto),msg=$('#voice-msg');
  show('hoy');
