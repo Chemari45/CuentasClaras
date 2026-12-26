@@ -238,6 +238,7 @@ function rangoPeriodo(){
  if(periodoGastos==='semana'){const ini=lunesDe(HOY);const fin=sumaDias(ini,6);return[f=>f>=ini&&f<=fin,'esta semana']}
  return[()=>true,'en total'];
 }
+function fechaLarga(f){return new Date(f+'T12:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})}
 function renderGastos(){
  const [enRango,etiqueta]=rangoPeriodo();
  const gastos=movimientos.filter(m=>m.tipo==='gasto'&&enRango(m.fecha));
