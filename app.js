@@ -561,7 +561,41 @@ function ordenDeVoz(texto){
 let pendienteVoz='',pendienteTimer=null,ultimaVoz='',ultimaVozTs=0;
 
 
+
+function variosFijosDesdeVoz(texto){
+ const msg=$('#voice-msg');
+ const plural=texto.match(/^(gastos|ingresos)\s+fijos\s*(.*)$/i);
+ const repetidos=(texto.match(/\b(gasto|ingreso)\s+fijo\b/gi)||[]).length;
+ if(!plural&&repetidos<2)return null;
+ let tipo=plural?(plural[1].toLowerCase()==='ingresos'?'ingreso':'gasto'):(/ingreso\s+fijo/i.test(texto)?'ingreso':'gasto');
+ let resto=plural?plural[2]:texto;
+ const mdGlobal=resto.match(/\bd[ií]a\s+(\d{1,2})\b/i);
+ const diaGlobal=mdGlobal?parseInt(mdGlobal[1],10):1;
+ resto=resto.replace(/\b(gasto|ingreso)\s+fijo\b/gi,'|').replace(/\bd[ií]a\s+\d{1,2}\b(\s+de cada mes)?/gi,'|').replace(/\bde cada mes\b/gi,'');
+ const segmentos=resto.split('|').map(x=>x.trim()).filter(Boolean);
+ const creados=[];
+ segmentos.forEach(seg=>{
+  // un segmento puede traer varios: concepto cantidad concepto cantidad
+  const re=/([a-záéíóúñ][a-záéíóúñ\s]*?)\s+(\d+(?:[.,]\d+)?)\s*(?:euros?|€)?(?=\s+[a-záéíóúñ]|\s*$)/gi;
+  let mm;let alguno=false;
+  while((mm=re.exec(seg))!==null){
+   const concepto=mm[1].replace(/\b(concepto|de|el|la)\b/gi,' ').replace(/\s+/g,' ').trim();
+   const cantidad=parseFloat(mm[2].replace(',','.'));
+   if(concepto&&cantidad>0){creados.push(anadirFijo(tipo,concepto.charAt(0).toUpperCase()+concepto.slice(1),cantidad,diaGlobal));alguno=true}
+  }
+  if(!alguno){
+   const p=parseVoz(tipo+' '+seg);
+   if(p.cantidad>0&&p.concepto)creados.push(anadirFijo(tipo,p.concepto,p.cantidad,diaGlobal));
+  }
+ });
+ if(!creados.length){msg.textContent='🎤 Di los fijos así: «gastos fijos día 1 de cada mes, alquiler 600 euros, préstamo 200 euros».';return true}
+ show('mes');
+ msg.textContent='🔁 '+creados.length+' fijos guardados para siempre, día '+diaGlobal+' de cada mes: '+creados.map(f=>f.concepto+' '+eur(f.cantidad)).join(' · ');
+ hablar('Guardados '+creados.length+' fijos para siempre, día '+diaGlobal+' de cada mes.');
+ return true;
+}
 function fijoDesdeVoz(texto){
+ const varios=variosFijosDesdeVoz(texto);if(varios!==null)return varios;
  const msg=$('#voice-msg');
  let m=texto.match(/^(?:borra|borrar|quita|quitar|elimina)\s+(?:el\s+)?(?:gasto|ingreso)?\s*fijo\s+(.+)$/i);
  if(m){
