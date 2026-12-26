@@ -20,7 +20,7 @@ $('#fecha-hoy').textContent=hoy.toLocaleDateString('es-ES',{weekday:'long',day:'
 $('#f-fecha').value=HOY;
 
 function show(view){
- ['gastos','hoy','semana','mes','ahorro','gemini'].forEach(v=>$('#view-'+v).classList.toggle('hidden',v!==view));
+ ['gastos','hoy','semana','mes','ahorro','balance','gemini'].forEach(v=>$('#view-'+v).classList.toggle('hidden',v!==view));
  $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view===view));
  window.scrollTo({top:0,behavior:'smooth'});
  render();
@@ -106,17 +106,16 @@ function balanceMesActual(){
  return totales(movimientos.filter(m=>m.fecha.startsWith(prefijo)));
 }
 function renderBalanceMes(){
- const t=balanceMesActual(), ah=totalAhorro();
- $('#balance-mes').innerHTML=`<small>Balance de ${hoy.toLocaleDateString('es-ES',{month:'long'})} · lo que te queda</small>
+ const t=balanceMesActual();
+ $('#balance-mes').innerHTML=`<small>Balance de ${hoy.toLocaleDateString('es-ES',{month:'long'})} · lo que te queda de tus ingresos</small>
  <div class="grande ${t.bal>=0?'pos':'neg'}">${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))}</div>
- <div class="detalle">Ingresos +${eur(t.ing)} · Gastos −${eur(t.gas)}</div>
- <div class="detalle">Ahorro en bancos: <strong>${eur(ah)}</strong> · Total general: <strong>${eur(t.bal+ah)}</strong></div>`;
+ <div class="detalle">Ingresos +${eur(t.ing)} · Gastos −${eur(t.gas)}</div>`;
 }
 function renderAhorro(){
- const t=balanceMesActual(), ah=totalAhorro();
+ const ah=totalAhorro();
  $('#balance-ahorro').innerHTML=`<small>Ahorro total en bancos</small>
  <div class="grande pos">${eur(ah)}</div>
- <div class="detalle">Balance del mes: ${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))} · Total general (mes + ahorro): <strong>${eur(t.bal+ah)}</strong></div>`;
+ <div class="detalle">Solo tu ahorro, independiente de tus ingresos y gastos del mes.</div>`;
  const box=$('#lista-ahorro');
  box.innerHTML=ahorros.length?ahorros.map(x=>`<div class="mov"><div><div class="concepto">🏦 ${esc(x.banco)}</div></div>
  <div style="display:flex;align-items:center;gap:8px"><span class="cantidad ingreso">${eur(x.cantidad)}</span>
@@ -135,6 +134,18 @@ function renderAhorro(){
   $('#ahorro-cancelar').classList.remove('hidden');
   $('#ahorro-form-card').scrollIntoView({behavior:'smooth'});
  });
+}
+function renderBalance(){
+ const t=balanceMesActual(), ah=totalAhorro(), total=t.bal+ah;
+ $('#balance-total').innerHTML=`<small>Balance total · todo sumado</small>
+ <div class="grande ${total>=0?'pos':'neg'}">${total>=0?'+':'−'}${eur(Math.abs(total))}</div>
+ <div class="detalle">Lo que te queda del mes ${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))} + ahorro ${eur(ah)}</div>`;
+ $('#balance-detalle').innerHTML=
+  `<div class="mov"><div><div class="concepto">Ingresos del mes</div></div><span class="cantidad ingreso">+${eur(t.ing)}</span></div>`+
+  `<div class="mov"><div><div class="concepto">Gastos del mes</div></div><span class="cantidad gasto">−${eur(t.gas)}</span></div>`+
+  `<div class="mov"><div><div class="concepto">Lo que te queda del mes</div></div><span class="cantidad ${t.bal>=0?'ingreso':'gasto'}">${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))}</span></div>`+
+  (ahorros.length?ahorros.map(x=>`<div class="mov"><div><div class="concepto">🏦 ${esc(x.banco)}</div><div class="detalle">Ahorro</div></div><span class="cantidad ingreso">${eur(x.cantidad)}</span></div>`).join(''):'<p class="vacio">Todavía no has apuntado ahorro en ningún banco.</p>')+
+  `<div class="mov"><div><div class="concepto"><strong>Total general</strong></div></div><span class="cantidad ${total>=0?'ingreso':'gasto'}"><strong>${total>=0?'+':'−'}${eur(Math.abs(total))}</strong></span></div>`;
 }
 function limpiarAhorroForm(){
  editandoAhorro=null;$('#a-banco').value='';$('#a-cantidad').value='';
@@ -256,7 +267,7 @@ function render(){
  ahorros=store.get('ahorros',[]);
  renderBalanceMes();
  renderDia(HOY,$('#lista-hoy'),$('#totales-hoy'));
- renderSemana();renderMes();renderAhorro();renderGastos();
+ renderSemana();renderMes();renderAhorro();renderBalance();renderGastos();
 }
 window.__cuentasRefresh=render;
 

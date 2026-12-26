@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0d2a5c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="app.css?v=12">
+<link rel="stylesheet" href="app.css?v=13">
 </head>
 <body>
 <header>
@@ -26,6 +26,7 @@
     <button data-view="semana">Semana</button>
     <button data-view="mes">Mes</button>
     <button data-view="ahorro">Ahorro</button>
+    <button data-view="balance">Balance</button>
     <button data-view="gemini">Gemini</button>
   </nav>
 </header>
@@ -139,6 +140,15 @@
     </div>
   </section>
 
+  <section id="view-balance" class="hidden">
+    <div class="card balance-mes" id="balance-total"></div>
+    <div class="card">
+      <h2>Cómo se suma</h2>
+      <div id="balance-detalle"></div>
+      <p class="hint">Aquí sí se suma todo: lo que te va quedando de tus ingresos del mes, menos tus gastos, más tu ahorro en bancos. En Hoy, Semana y Mes solo ves tus ingresos y gastos, sin el ahorro.</p>
+    </div>
+  </section>
+
   <section id="view-gemini" class="hidden">
     <div class="card">
       <h2>Consultar a Gemini</h2>
@@ -167,7 +177,7 @@
 
 
 <script>window.SYNC_CFG={prefix:'cuentasclaras_',file:'cuentasclaras.json',app:'Cuentas claras',keys:['movimientos','ahorros'],syncedLabel:'tus gastos, ingresos y ahorro',secretLabel:'la clave de Gemini',onApplied:function(){if(window.__cuentasRefresh)window.__cuentasRefresh()}};</script>
-<script src="app.js?v=12"></script>
-<script src="sync.js?v=12"></script>
+<script src="app.js?v=13"></script>
+<script src="sync.js?v=13"></script>
 </body>
 </html>
