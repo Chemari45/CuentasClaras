@@ -467,10 +467,10 @@ function ordenDeVoz(texto){
   if(/(ingreso|gasto|nomina|bbva)/.test(t)){show('hoy');return ponerACero('ingresos',msg)}
  }
 
- if(/(mueve|mover|pasa|pasar|traslada|trasladar|transfiere|transferir|traspaso|traspasa|traspasar)/.test(t)&&/ahorro/.test(t)&&/(ingreso|ingresos|cuenta|bbva|dia a dia)/.test(t)){
+ if(/(mueve|mueveme|mover|pasa|pasame|pasar|traslada|trasladar|transfiere|transferir|traspaso|traspasa|traspasame|traspasar|quita|quitame|quitar|saca|sacame|sacar|ingresa|ingresame|ingresar|ingreso|mete|meteme|meter|pon|ponme|poner|suma|sumame|sumar|resta|restame|restar|anade|añade|añademe|guarda|guardame|guardar)/.test(t)&&/ahorro/.test(t)&&/(ingreso|ingresos|cuenta|bbva|dia a dia|gastos)/.test(t)&&/(de|a|al|hacia|para|en)/.test(t)){
   const p=parseVoz(texto);
   if(p.cantidad==null||!(p.cantidad>0)){msg.textContent='🎤 «'+texto+'» → no he pillado la cantidad. Di: «mueve 100 euros de ingresos a ahorro».';hablar('No he pillado la cantidad.');return true}
-  const aAhorro=/(a|al|hacia|para)\s+(el\s+|la\s+)?(ahorro|cuenta ahorro)/.test(t)||/de ingresos a/.test(t);
+  const aAhorro=/de (ingresos|ingreso|gastos) a/.test(t)||(/(a|al|hacia|para|en)\s+(el\s+|la\s+)?(ahorro|cuenta ahorro)/.test(t)&&!/de ahorro a/.test(t));
   guardarCopia();
   if(aAhorro){
    movimientos.push({id:uid(),ts:Date.now(),tipo:'gasto',concepto:'A ahorro',cantidad:p.cantidad,metodo:'Transferencia',fecha:HOY,categoria:'Bizum y transferencias'});
