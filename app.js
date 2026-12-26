@@ -154,6 +154,9 @@ function limpiarAhorroForm(){
  $('#ahorro-cancelar').classList.add('hidden');
 }
 $('#ahorro-cancelar').onclick=limpiarAhorroForm;
+$('#cero-ingresos').onclick=()=>ponerACero('ingresos',$('#voice-msg'));
+$('#cero-ahorro').onclick=()=>ponerACero('ahorro',$('#ahorro-voice-msg'));
+$('#cero-todo').onclick=()=>ponerACero('todo',$('#balance-msg'));
 $('#ahorro-guardar').onclick=()=>{
  const banco=$('#a-banco').value.trim();
  const cantidad=parseFloat(String($('#a-cantidad').value).replace(',','.'));
@@ -402,7 +405,76 @@ async function pedirPermisoMicro(msg){
   return true;
  }
 }
+
+/* ---- Poner a cero y órdenes de ahorro, con deshacer ---- */
+let copiaAntesDeCero=null;
+function guardarCopia(){copiaAntesDeCero={movimientos:JSON.parse(JSON.stringify(movimientos)),ahorros:JSON.parse(JSON.stringify(ahorros))};try{localStorage.setItem('cuentasclaras_copia_cero',JSON.stringify(copiaAntesDeCero))}catch(e){}}
+function mostrarDeshacer(msg,texto){
+ msg.innerHTML='✅ '+esc(texto)+' <button id="deshacer-cero" type="button">Deshacer</button>';
+ const b=msg.querySelector('#deshacer-cero');
+ if(b)b.onclick=()=>{
+  let c=copiaAntesDeCero;
+  if(!c){try{c=JSON.parse(localStorage.getItem('cuentasclaras_copia_cero')||'null')}catch(e){}}
+  if(!c){msg.textContent='No hay nada que deshacer.';return}
+  movimientos=c.movimientos||[];ahorros=c.ahorros||[];
+  store.set('movimientos',movimientos);store.set('ahorros',ahorros);
+  copiaAntesDeCero=null;try{localStorage.removeItem('cuentasclaras_copia_cero')}catch(e){}
+  render();msg.textContent='↩️ Deshecho. Todo ha vuelto como estaba.';
+  hablar('Deshecho. Todo ha vuelto como estaba.');
+ };
+}
+function ponerACero(que,msg){
+ const textos={todo:'todo: ingresos, gastos y ahorro',ingresos:'los ingresos y gastos',ahorro:'el ahorro'};
+ if(!confirm('¿Seguro que quieres poner a cero '+textos[que]+'? Podrás deshacerlo después.'))return false;
+ guardarCopia();
+ if(que==='todo'||que==='ingresos'){movimientos=[];store.set('movimientos',movimientos)}
+ if(que==='todo'||que==='ahorro'){ahorros=[];store.set('ahorros',ahorros)}
+ render();
+ const texto=que==='todo'?'Todo a cero. Puedes empezar de nuevo.':que==='ingresos'?'Ingresos y gastos a cero.':'Ahorro a cero.';
+ mostrarDeshacer(msg,texto);hablar(texto);
+ if(navigator.vibrate)navigator.vibrate(80);
+ return true;
+}
+function cambiarAhorro(delta,msg,bancoBuscado){
+ if(!ahorros.length){msg.textContent='No tienes ahorro apuntado todavía.';hablar('No tienes ahorro apuntado todavía.');return false}
+ guardarCopia();
+ let restante=Math.abs(delta);
+ let orden=[...ahorros].sort((a,b)=>b.cantidad-a.cantidad);
+ if(bancoBuscado){
+  const m=ahorros.find(x=>x.banco.toLowerCase().includes(bancoBuscado.toLowerCase()));
+  if(m)orden=[m];
+ }
+ if(delta<0){
+  for(const x of orden){if(restante<=0)break;const quita=Math.min(x.cantidad,restante);x.cantidad=Math.round((x.cantidad-quita)*100)/100;restante-=quita}
+ }else{
+  orden[0].cantidad=Math.round((orden[0].cantidad+delta)*100)/100;
+ }
+ store.set('ahorros',ahorros);render();
+ const texto=(delta<0?'Quitados ':'Añadidos ')+eur(Math.abs(delta))+(delta<0?' de ahorro. Ahorro total: ':' al ahorro. Ahorro total: ')+eur(totalAhorro())+'.';
+ mostrarDeshacer(msg,texto);hablar(texto);
+ return true;
+}
+function ordenDeVoz(texto){
+ const t=texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const msg=$('#voice-msg');
+ if(/\bcero\b/.test(t)&&/(pon|poner|deja|borra|borrar|quita|quitar|empieza|empezar)/.test(t)){
+  if(/(todo|todas|cuentas|aplicacion)/.test(t)){show('balance');return ponerACero('todo',$('#balance-msg'))}
+  if(/ahorro/.test(t)){show('ahorro');return ponerACero('ahorro',$('#ahorro-voice-msg'))}
+  if(/(ingreso|gasto|nomina|bbva)/.test(t)){show('hoy');return ponerACero('ingresos',msg)}
+ }
+ if(/ahorro/.test(t)&&/(quita|quitar|resta|restar|retira|retirar|saca|sacar|anade|añade|suma|sumar|mete|meter)/.test(t)){
+  const p=parseVoz(texto);
+  if(p.cantidad==null||!(p.cantidad>0)){msg.textContent='🎤 «'+texto+'» → no he pillado la cantidad. Di: «quita 50 euros de ahorro».';hablar('No he pillado la cantidad.');return true}
+  const negativo=/(quita|quitar|resta|restar|retira|retirar|saca|sacar)/.test(t);
+  const banco=ahorros.map(x=>x.banco).find(b=>t.includes(b.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')))||'';
+  show('ahorro');
+  return cambiarAhorro(negativo?-p.cantidad:p.cantidad,$('#ahorro-voice-msg'),banco);
+ }
+ return null;
+}
+
 function guardarDesdeVoz(texto){
+ const orden=ordenDeVoz(texto);if(orden!==null)return orden;
  const p=parseVoz(texto),msg=$('#voice-msg');
  show('hoy');
  if(p.cantidad==null||!(p.cantidad>0)||!p.concepto){

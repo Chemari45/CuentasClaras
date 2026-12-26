@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0d2a5c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="app.css?v=13">
+<link rel="stylesheet" href="app.css?v=14">
 </head>
 <body>
 <header>
@@ -54,6 +54,7 @@
 
   <section id="view-hoy">
     <div class="card balance-mes" id="balance-mes"></div>
+    <div class="card"><button id="cero-ingresos" class="big">Poner a cero ingresos y gastos</button><p class="hint">Borra todos los ingresos y gastos para empezar de nuevo. No toca el ahorro. Después puedes deshacer.</p></div>
     <div class="totales" id="totales-hoy"></div>
     <div class="card">
       <h2 id="titulo-dia">Movimientos de hoy</h2>
@@ -61,7 +62,7 @@
     </div>
     <div class="card" id="form-card">
       <h2 id="form-titulo">Añadir movimiento</h2>
-      <p class="hint">Toca el micro azul de abajo a la derecha una vez y dicta: se guarda solo, sin tocar Guardar, y te lo confirma en voz alta. Ejemplos: «gasto, 20 euros, Mercadona», «Bizum, 15 euros, a Juan», «ingreso, 100 euros, sueldo». Sigue escuchando para dictar varios seguidos; toca el micro rojo para parar. O escríbelo aquí.</p>
+      <p class="hint">Toca el micro azul de abajo a la derecha una vez y dicta: se guarda solo, sin tocar Guardar, y te lo confirma en voz alta. Ejemplos: «gasto, 20 euros, Mercadona», «Bizum, 15 euros, a Juan», «ingreso, 100 euros, sueldo». Sigue escuchando para dictar varios seguidos; toca el micro rojo para parar. También entiende: «pon a cero todo», «pon a cero ingresos», «pon a cero ahorro» y «quita 50 euros de ahorro». O escríbelo aquí.</p>
       <div class="tipo-row" role="group" aria-label="Tipo de movimiento">
         <button id="tipo-gasto" class="tipo on-gasto">− Gasto</button>
         <button id="tipo-ingreso" class="tipo">+ Ingreso</button>
@@ -124,6 +125,7 @@
 
   <section id="view-ahorro" class="hidden">
     <div class="card balance-mes" id="balance-ahorro"></div>
+    <div class="card"><button id="cero-ahorro" class="big">Poner a cero el ahorro</button><p class="hint">Borra todos los bancos del ahorro. No toca ingresos ni gastos. Después puedes deshacer.</p></div>
     <div class="card">
       <h2>Mi ahorro por bancos</h2>
       <div id="lista-ahorro"></div>
@@ -142,6 +144,7 @@
 
   <section id="view-balance" class="hidden">
     <div class="card balance-mes" id="balance-total"></div>
+    <div class="card"><button id="cero-todo" class="big">Poner todo a cero</button><p class="hint">Borra ingresos, gastos y ahorro para empezar la aplicación de nuevo. Después puedes deshacer.</p><p class="voice-msg" id="balance-msg"></p></div>
     <div class="card">
       <h2>Cómo se suma</h2>
       <div id="balance-detalle"></div>
@@ -177,7 +180,7 @@
 
 
 <script>window.SYNC_CFG={prefix:'cuentasclaras_',file:'cuentasclaras.json',app:'Cuentas claras',keys:['movimientos','ahorros'],syncedLabel:'tus gastos, ingresos y ahorro',secretLabel:'la clave de Gemini',onApplied:function(){if(window.__cuentasRefresh)window.__cuentasRefresh()}};</script>
-<script src="app.js?v=13"></script>
-<script src="sync.js?v=13"></script>
+<script src="app.js?v=14"></script>
+<script src="sync.js?v=14"></script>
 </body>
 </html>
