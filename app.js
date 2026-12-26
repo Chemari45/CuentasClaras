@@ -21,7 +21,7 @@ $('#fecha-hoy').textContent=hoy.toLocaleDateString('es-ES',{weekday:'long',day:'
 $('#f-fecha').value=HOY;
 
 function show(view){
- ['gastos','hoy','semana','mes','ahorro','balance','gemini'].forEach(v=>$('#view-'+v).classList.toggle('hidden',v!==view));
+ ['gastos','hoy','semana','mes','ahorro','balance','fijos','gemini'].forEach(v=>$('#view-'+v).classList.toggle('hidden',v!==view));
  $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view===view));
  window.scrollTo({top:0,behavior:'smooth'});
  render();
@@ -589,7 +589,7 @@ function variosFijosDesdeVoz(texto){
   }
  });
  if(!creados.length){msg.textContent='🎤 Di los fijos así: «gastos fijos día 1 de cada mes, alquiler 600 euros, préstamo 200 euros».';return true}
- show('mes');
+ show('fijos');
  msg.textContent='🔁 '+creados.length+' fijos guardados para siempre, día '+diaGlobal+' de cada mes: '+creados.map(f=>f.concepto+' '+eur(f.cantidad)).join(' · ');
  hablar('Guardados '+creados.length+' fijos para siempre, día '+diaGlobal+' de cada mes.');
  return true;
@@ -602,12 +602,12 @@ function fijoDesdeVoz(texto){
   fijos=store.get('fijos',[]);
   const antes=fijos.length;
   fijos=fijos.filter(f=>!f.concepto.toLowerCase().includes(m[1].trim().toLowerCase()));
-  store.set('fijos',fijos);render();show('mes');
+  store.set('fijos',fijos);render();show('fijos');
   msg.textContent=fijos.length<antes?'🗑️ Fijo borrado: '+m[1].trim():'No encuentro ese fijo.';
   return true;
  }
  if(/^(qué|que|cuáles|cuales)\s+(gastos\s+)?fijos/i.test(texto)||/lista.*fijos/i.test(texto)){
-  fijos=store.get('fijos',[]);show('mes');
+  fijos=store.get('fijos',[]);show('fijos');
   msg.textContent=fijos.length?'🔁 Tus fijos: '+fijos.map(f=>f.concepto+' '+eur(f.cantidad)+' día '+f.dia).join(' · '):'No tienes fijos todavía.';
   hablar(msg.textContent);return true;
  }
@@ -622,7 +622,7 @@ function fijoDesdeVoz(texto){
  if(!(p.cantidad>0)||!p.concepto){msg.textContent='🎤 Di el fijo completo: «gasto fijo alquiler 600 euros día 1».';return true}
  const concepto=p.concepto.replace(/^Fijo\s+/i,'');
  anadirFijo(tipo,concepto,p.cantidad,Math.min(31,Math.max(1,dia)));
- show('mes');
+ show('fijos');
  msg.textContent='🔁 Fijo guardado: '+concepto+' · '+(tipo==='ingreso'?'+':'−')+eur(p.cantidad)+' · día '+dia+' de cada mes. Se apuntará solo.';
  hablar('Fijo guardado. '+concepto+', '+eur(p.cantidad).replace('€','euros')+', día '+dia+' de cada mes.');
  return true;

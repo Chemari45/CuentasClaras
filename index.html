@@ -27,6 +27,7 @@
     <button data-view="mes">Mes</button>
     <button data-view="ahorro">Ahorro</button>
     <button data-view="balance">Balance</button>
+    <button data-view="fijos">🔁 Fijos</button>
     <button data-view="gemini">Gemini</button>
   </nav>
 </header>
@@ -121,18 +122,6 @@
       </table>
     </div>
     <div id="lista-mes"></div>
-    <div class="card">
-      <h3>🔁 Gastos e ingresos fijos</h3>
-      <p class="hint">Se apuntan solos cada mes en su día. Por voz: «gasto fijo alquiler 600 euros día 1».</p>
-      <div id="lista-fijos"></div>
-      <div class="fila">
-        <input id="fijo-concepto" placeholder="Concepto (alquiler)">
-        <input id="fijo-cantidad" type="number" step="0.01" min="0" placeholder="€">
-        <input id="fijo-dia" type="number" min="1" max="31" placeholder="Día">
-        <select id="fijo-tipo"><option value="gasto">Gasto</option><option value="ingreso">Ingreso</option></select>
-        <button id="fijo-guardar" type="button">Añadir fijo</button>
-      </div>
-    </div>
   </section>
 
   <section id="view-ahorro" class="hidden">
@@ -161,6 +150,21 @@
       <h2>Cómo se suma</h2>
       <div id="balance-detalle"></div>
       <p class="hint">Aquí sí se suma todo: lo que te va quedando de tus ingresos del mes, menos tus gastos, más tu ahorro en bancos. En Hoy, Semana y Mes solo ves tus ingresos y gastos, sin el ahorro.</p>
+    </div>
+  </section>
+
+  <section id="view-fijos" class="hidden">
+    <div class="card">
+      <h3>🔁 Gastos e ingresos fijos</h3>
+      <p class="hint">Se apuntan solos cada mes en su día. Por voz: «gasto fijo alquiler 600 euros día 1».</p>
+      <div id="lista-fijos"></div>
+      <div class="fila">
+        <input id="fijo-concepto" placeholder="Concepto (alquiler)">
+        <input id="fijo-cantidad" type="number" step="0.01" min="0" placeholder="€">
+        <input id="fijo-dia" type="number" min="1" max="31" placeholder="Día">
+        <select id="fijo-tipo"><option value="gasto">Gasto</option><option value="ingreso">Ingreso</option></select>
+        <button id="fijo-guardar" type="button">Añadir fijo</button>
+      </div>
     </div>
   </section>
 
