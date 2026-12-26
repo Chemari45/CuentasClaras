@@ -269,15 +269,21 @@ document.querySelectorAll('.periodo').forEach(b=>b.onclick=()=>{
 
 function aplicarFijos(){
  fijos=store.get('fijos',[]);
- const mesActual=HOY.slice(0,7);let cambios=false;
+ let cambios=false;
  fijos.forEach(f=>{
-  if(f.ultimoMes===mesActual)return;
-  if(hoy.getDate()>=f.dia){
-   const fecha=mesActual+'-'+String(Math.min(f.dia,28)).padStart(2,'0');
+  // Meses pendientes desde el último aplicado hasta hoy: aunque no entres en la app, al volver se apuntan todos
+  let [y,m]=(f.ultimoMes||HOY.slice(0,7)).split('-').map(Number);
+  for(let i=0;i<240;i++){
+   m++;if(m>12){m=1;y++}
+   const mes=y+'-'+String(m).padStart(2,'0');
+   if(mes>HOY.slice(0,7))break;
+   if(mes===HOY.slice(0,7)&&hoy.getDate()<f.dia)break;
+   const ultimoDia=new Date(y,m,0).getDate();
+   const fecha=mes+'-'+String(Math.min(f.dia,ultimoDia)).padStart(2,'0');
    const datos={tipo:f.tipo||'gasto',concepto:f.concepto,cantidad:f.cantidad,metodo:'Domiciliado',fecha};
    datos.categoria=categoriaDe(datos);
    movimientos.push({id:uid(),ts:Date.now(),...datos});
-   f.ultimoMes=mesActual;cambios=true;
+   f.ultimoMes=mes;cambios=true;
   }
  });
  if(cambios){store.set('movimientos',movimientos);store.set('fijos',fijos)}
@@ -292,7 +298,8 @@ function renderFijos(){
 }
 function anadirFijo(tipo,concepto,cantidad,dia){
  fijos=store.get('fijos',[]);
- const f={id:uid(),tipo,concepto,cantidad,dia,ultimoMes:hoy.getDate()>=dia?HOY.slice(0,7):''};
+ const mesAnterior=(()=>{const d=new Date(hoy.getFullYear(),hoy.getMonth()-1,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
+ const f={id:uid(),tipo,concepto,cantidad,dia,ultimoMes:hoy.getDate()>=dia?HOY.slice(0,7):mesAnterior};
  fijos.push(f);store.set('fijos',fijos);render();
  return f;
 }
