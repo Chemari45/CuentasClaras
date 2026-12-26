@@ -337,7 +337,8 @@ function numeroDePalabras(frase){
  return total+actual;
 }
 function parseVoz(texto){
- const t=' '+texto.toLowerCase().normalize('NFC').replace(/€/g,' euros ').replace(/[;]/g,' ').replace(/\s+/g,' ')+' ';
+ let t=' '+texto.toLowerCase().normalize('NFC').replace(/€/g,' euros ').replace(/[;:]/g,' ').replace(/\s+/g,' ')+' ';
+ t=t.replace(/\b(bizu|bisum|bizun|bizzum|bizum)\b/g,'bizum').replace(/\b(nomina|nómina)\b/g,'nómina').replace(/\b(ingresa|ingresan|ingresame|ingrésame)\b/g,'ingreso');
  const out={tipo:'gasto',metodo:'',cantidad:null,concepto:''};
  if(/\b(ingreso|ingresado|ingresada|cobrado|cobrada|cobro|me han pagado|me han ingresado|me han hecho un bizum|bizum recibido|nómina|nomina|sueldo|pensión|pension)\b/.test(t)&&!/\bgasto\b/.test(t))out.tipo='ingreso';
  if(/\bbizum\b/.test(t))out.metodo='Bizum';
@@ -370,11 +371,12 @@ function parseVoz(texto){
   }
  }
  resto=resto
-  .replace(/\b(me han hecho|me han pagado|me han ingresado|gasto|gastado|gastada|me he gastado|he gastado|ingreso|ingresado|ingresada|he pagado|pagado|pagada|he cobrado|cobrado|cobrada|apunta|apúntame|apuntame|añade|anade|mete|pon|ponme|bizum|transferencia|tarjeta|efectivo|domiciliado|euros?|céntimos|centimos|compra|comprado|comprada)\b/g,' ')
+  .replace(/\b(me han hecho|me han pagado|me han ingresado|gasto|gastado|gastada|me he gastado|he gastado|ingreso|ingresado|ingresada|he pagado|pagado|pagada|he cobrado|cobrado|cobrada|apunta|apúntame|apuntame|añade|anade|mete|pon|ponme|concepto|conceptos|motivo|por concepto de|transferencia|tarjeta|efectivo|domiciliado|euros?|céntimos|centimos|compra|comprado|comprada)\b/g,' ')
   .replace(/\b(de|en|por|con|un|una|a|al|para|del|la|el|los|las)\b/g,' ')
   .replace(/[.,]/g,' ')
   .replace(/\s+/g,' ').trim();
- out.concepto=resto?resto.charAt(0).toUpperCase()+resto.slice(1):'';
+ out.concepto=resto?resto.charAt(0).toUpperCase()+resto.slice(1):(out.metodo||'');
+ if(out.concepto.toLowerCase()==='concepto')out.concepto=out.metodo||'';
  if(out.cantidad!=null)out.cantidad=Math.round(out.cantidad*100)/100;
  return out;
 }
@@ -473,11 +475,26 @@ function ordenDeVoz(texto){
  return null;
 }
 
-function guardarDesdeVoz(texto){
+let pendienteVoz='',pendienteTimer=null,ultimaVoz='',ultimaVozTs=0;
+function guardarDesdeVoz(textoOriginal){
+ let texto=textoOriginal.trim().replace(/ __fin__$/,'');
+ const esFin=/__fin__$/.test(textoOriginal.trim());
+ const ahora=Date.now();
+ if(texto.toLowerCase()===ultimaVoz&&ahora-ultimaVozTs<3000)return true;
+ ultimaVoz=texto.toLowerCase();ultimaVozTs=ahora;
+ if(pendienteVoz){texto=pendienteVoz+' '+texto;pendienteVoz='';clearTimeout(pendienteTimer)}
  const orden=ordenDeVoz(texto);if(orden!==null)return orden;
  const p=parseVoz(texto),msg=$('#voice-msg');
  show('hoy');
  if(p.cantidad==null||!(p.cantidad>0)||!p.concepto){
+  // La frase puede llegar partida en dos trozos: esperamos el resto unos segundos
+  if(!esFin&&!pendienteVoz&&texto.split(/\s+/).length<=8){
+   pendienteVoz=texto;
+   const msg2=$('#voice-msg');msg2.textContent='🎤 «'+texto+'»… sigue, te escucho.';
+   clearTimeout(pendienteTimer);
+   pendienteTimer=setTimeout(()=>{if(pendienteVoz){const t2=pendienteVoz;pendienteVoz='';guardarDesdeVoz(t2+' __fin__')}},6000);
+   return true;
+  }
   setTipo(p.tipo);
   if(p.concepto)$('#f-concepto').value=p.concepto;
   if(p.cantidad!=null)$('#f-cantidad').value=p.cantidad;
@@ -527,11 +544,21 @@ $('#mic-btn').onclick=async()=>{
  const arrancar=()=>{
   if(!escuchando)return;
   const rec=new SR();recActual=rec;
-  rec.lang='es-ES';rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1;
+  rec.lang='es-ES';rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=3;
   rec.onresult=e=>{
    armarSilencio();
    for(let i=e.resultIndex;i<e.results.length;i++){
-    const texto=e.results[i][0].transcript.trim();
+    let texto=e.results[i][0].transcript.trim();
+    if(e.results[i].isFinal&&e.results[i].length>1){
+     let mejor=null;
+     for(let a=0;a<e.results[i].length;a++){
+      const alt=e.results[i][a].transcript.trim();if(!alt)continue;
+      const pp=parseVoz(alt);
+      const puntos=(pp.cantidad>0?2:0)+(pp.concepto?2:0)+(/ingreso|gasto|bizum|nómina|cero|ahorro/.test(alt.toLowerCase())?1:0);
+      if(!mejor||puntos>mejor.puntos)mejor={alt,puntos};
+     }
+     if(mejor)texto=mejor.alt;
+    }
     if(!texto)continue;
     if(e.results[i].isFinal)guardarDesdeVoz(texto);
     else msg.textContent='🎤 '+texto+'…';
