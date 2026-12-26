@@ -9,6 +9,7 @@ const store={
 };
 let movimientos=store.get('movimientos',[]);
 let ahorros=store.get('ahorros',[]);
+let fijos=store.get('fijos',[]);
 let editandoAhorro=null;
 let tipo='gasto', editando=null;
 const hoy=new Date();
@@ -265,12 +266,43 @@ document.querySelectorAll('.periodo').forEach(b=>b.onclick=()=>{
  $('#categoria-detalle-card').classList.add('hidden');
  renderGastos();
 });
+
+function aplicarFijos(){
+ fijos=store.get('fijos',[]);
+ const mesActual=HOY.slice(0,7);let cambios=false;
+ fijos.forEach(f=>{
+  if(f.ultimoMes===mesActual)return;
+  if(hoy.getDate()>=f.dia){
+   const fecha=mesActual+'-'+String(Math.min(f.dia,28)).padStart(2,'0');
+   const datos={tipo:f.tipo||'gasto',concepto:f.concepto,cantidad:f.cantidad,metodo:'Domiciliado',fecha};
+   datos.categoria=categoriaDe(datos);
+   movimientos.push({id:uid(),ts:Date.now(),...datos});
+   f.ultimoMes=mesActual;cambios=true;
+  }
+ });
+ if(cambios){store.set('movimientos',movimientos);store.set('fijos',fijos)}
+}
+function renderFijos(){
+ const box=$('#lista-fijos');if(!box)return;
+ fijos=store.get('fijos',[]);
+ box.innerHTML=fijos.length?fijos.map(f=>'<div class="mov"><span>'+(f.tipo==='ingreso'?'🟢':'🔴')+' <b>'+esc(f.concepto)+'</b> · día '+f.dia+' de cada mes</span><span>'+(f.tipo==='ingreso'?'+':'−')+eur(f.cantidad)+' <button type="button" data-borra-fijo="'+f.id+'">Borrar</button></span></div>').join(''):'<p class="hint">Todavía no tienes fijos. Dicta: «gasto fijo alquiler 600 euros día 1».</p>';
+ box.querySelectorAll('[data-borra-fijo]').forEach(b=>b.onclick=()=>{
+  fijos=fijos.filter(x=>x.id!==b.dataset.borraFijo);store.set('fijos',fijos);render();
+ });
+}
+function anadirFijo(tipo,concepto,cantidad,dia){
+ fijos=store.get('fijos',[]);
+ const f={id:uid(),tipo,concepto,cantidad,dia,ultimoMes:hoy.getDate()>=dia?HOY.slice(0,7):''};
+ fijos.push(f);store.set('fijos',fijos);render();
+ return f;
+}
 function render(){
+ aplicarFijos();
  movimientos=store.get('movimientos',[]);
  ahorros=store.get('ahorros',[]);
  renderBalanceMes();
  renderDia(HOY,$('#lista-hoy'),$('#totales-hoy'));
- renderSemana();renderMes();renderAhorro();renderBalance();renderGastos();
+ renderSemana();renderMes();renderAhorro();renderBalance();renderGastos();renderFijos();
 }
 window.__cuentasRefresh=render;
 
@@ -294,6 +326,15 @@ function limpiarForm(){
  $('#cancelar-edicion').classList.add('hidden');
 }
 $('#cancelar-edicion').onclick=limpiarForm;
+$('#fijo-guardar').onclick=()=>{
+ const concepto=$('#fijo-concepto').value.trim();
+ const cantidad=parseFloat(String($('#fijo-cantidad').value).replace(',','.'));
+ const dia=parseInt($('#fijo-dia').value,10);
+ if(!concepto||!(cantidad>0)||!(dia>=1&&dia<=31)){alert('Pon concepto, cantidad y día del mes (1-31).');return}
+ anadirFijo($('#fijo-tipo').value,concepto,Math.round(cantidad*100)/100,dia);
+ $('#fijo-concepto').value='';$('#fijo-cantidad').value='';$('#fijo-dia').value='';
+ $('#voice-msg').textContent='🔁 Fijo guardado: '+concepto+' · '+eur(cantidad)+' · día '+dia+' de cada mes.';
+};
 $('#guardar').onclick=()=>{
  const concepto=$('#f-concepto').value.trim();
  const cantidad=parseFloat(String($('#f-cantidad').value).replace(',','.'));
@@ -512,6 +553,39 @@ function ordenDeVoz(texto){
 
 let pendienteVoz='',pendienteTimer=null,ultimaVoz='',ultimaVozTs=0;
 
+
+function fijoDesdeVoz(texto){
+ const msg=$('#voice-msg');
+ let m=texto.match(/^(?:borra|borrar|quita|quitar|elimina)\s+(?:el\s+)?(?:gasto|ingreso)?\s*fijo\s+(.+)$/i);
+ if(m){
+  fijos=store.get('fijos',[]);
+  const antes=fijos.length;
+  fijos=fijos.filter(f=>!f.concepto.toLowerCase().includes(m[1].trim().toLowerCase()));
+  store.set('fijos',fijos);render();show('mes');
+  msg.textContent=fijos.length<antes?'🗑️ Fijo borrado: '+m[1].trim():'No encuentro ese fijo.';
+  return true;
+ }
+ if(/^(qué|que|cuáles|cuales)\s+(gastos\s+)?fijos/i.test(texto)||/lista.*fijos/i.test(texto)){
+  fijos=store.get('fijos',[]);show('mes');
+  msg.textContent=fijos.length?'🔁 Tus fijos: '+fijos.map(f=>f.concepto+' '+eur(f.cantidad)+' día '+f.dia).join(' · '):'No tienes fijos todavía.';
+  hablar(msg.textContent);return true;
+ }
+ m=texto.match(/^(gasto|ingreso)\s+fijo\s+(.+)$/i);
+ if(!m)return null;
+ const tipo=m[1].toLowerCase();
+ let resto=m[2];
+ const md=resto.match(/\bd[ií]a\s+(\d{1,2})\b/i);
+ const dia=md?parseInt(md[1],10):1;
+ resto=resto.replace(/\bd[ií]a\s+\d{1,2}\b.*$/i,'').replace(/\bde cada mes\b.*$/i,'');
+ const p=parseVoz(tipo+' '+resto);
+ if(!(p.cantidad>0)||!p.concepto){msg.textContent='🎤 Di el fijo completo: «gasto fijo alquiler 600 euros día 1».';return true}
+ const concepto=p.concepto.replace(/^Fijo\s+/i,'');
+ anadirFijo(tipo,concepto,p.cantidad,Math.min(31,Math.max(1,dia)));
+ show('mes');
+ msg.textContent='🔁 Fijo guardado: '+concepto+' · '+(tipo==='ingreso'?'+':'−')+eur(p.cantidad)+' · día '+dia+' de cada mes. Se apuntará solo.';
+ hablar('Fijo guardado. '+concepto+', '+eur(p.cantidad).replace('€','euros')+', día '+dia+' de cada mes.');
+ return true;
+}
 function guardarVariosDesdeVoz(texto){
  const limpio=texto.replace(/^(añadir|anadir|añade|anade|apunta|apuntar|mete|varios|varias)\s+(varios\s+|varias\s+)?(gastos|ingresos)\s*/i,'');
  const partes=limpio.split(/(?=\b(?:gasto|gastos|ingreso|ingresos|ingresa)\s+(?:de\s+)?[\d])/i).map(x=>x.trim()).filter(Boolean);
@@ -544,6 +618,7 @@ function guardarDesdeVoz(textoOriginal){
  if(texto.toLowerCase()===ultimaVoz&&ahora-ultimaVozTs<3000)return true;
  ultimaVoz=texto.toLowerCase();ultimaVozTs=ahora;
  if(pendienteVoz){texto=pendienteVoz+' '+texto;pendienteVoz='';clearTimeout(pendienteTimer)}
+ const fijo=fijoDesdeVoz(texto);if(fijo!==null)return fijo;
  const varios=guardarVariosDesdeVoz(texto);if(varios!==null)return varios;
  const orden=ordenDeVoz(texto);if(orden!==null)return orden;
  const p=parseVoz(texto),msg=$('#voice-msg');
