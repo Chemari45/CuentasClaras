@@ -467,7 +467,7 @@ function ordenDeVoz(texto){
   if(/(ingreso|gasto|nomina|bbva)/.test(t)){show('hoy');return ponerACero('ingresos',msg)}
  }
 
- if(/(mueve|mover|pasa|pasar|traslada|trasladar|transfiere|transferir)/.test(t)&&/ahorro/.test(t)&&/(ingreso|ingresos|cuenta|bbva|dia a dia)/.test(t)){
+ if(/(mueve|mover|pasa|pasar|traslada|trasladar|transfiere|transferir|traspaso|traspasa|traspasar)/.test(t)&&/ahorro/.test(t)&&/(ingreso|ingresos|cuenta|bbva|dia a dia)/.test(t)){
   const p=parseVoz(texto);
   if(p.cantidad==null||!(p.cantidad>0)){msg.textContent='🎤 «'+texto+'» → no he pillado la cantidad. Di: «mueve 100 euros de ingresos a ahorro».';hablar('No he pillado la cantidad.');return true}
   const aAhorro=/(a|al|hacia|para)\s+(el\s+|la\s+)?(ahorro|cuenta ahorro)/.test(t)||/de ingresos a/.test(t);
