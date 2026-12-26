@@ -338,7 +338,7 @@ function numeroDePalabras(frase){
 }
 function parseVoz(texto){
  let t=' '+texto.toLowerCase().normalize('NFC').replace(/€/g,' euros ').replace(/[;:]/g,' ').replace(/\s+/g,' ')+' ';
- t=t.replace(/\b(bizu|bisum|bizun|bizzum|bizum)\b/g,'bizum').replace(/\b(nomina|nómina)\b/g,'nómina').replace(/\b(ingresa|ingresan|ingresame|ingrésame)\b/g,'ingreso');
+ t=t.replace(/\b(bizu|bisum|bizun|bizún|bizzum|bizum)\b/g,'bizum').replace(/\b(nomina|nómina)\b/g,'nómina').replace(/\b(ingresa|ingresan|ingresame|ingrésame)\b/g,'ingreso');
  const out={tipo:'gasto',metodo:'',cantidad:null,concepto:''};
  if(/\b(ingreso|ingresado|ingresada|cobrado|cobrada|cobro|me han pagado|me han ingresado|me han hecho un bizum|bizum recibido|nómina|nomina|sueldo|pensión|pension)\b/.test(t)&&!/\bgasto\b/.test(t))out.tipo='ingreso';
  if(/\bbizum\b/.test(t))out.metodo='Bizum';
@@ -466,7 +466,40 @@ function ordenDeVoz(texto){
   if(/ahorro/.test(t)){show('ahorro');return ponerACero('ahorro',$('#ahorro-voice-msg'))}
   if(/(ingreso|gasto|nomina|bbva)/.test(t)){show('hoy');return ponerACero('ingresos',msg)}
  }
- if(/ahorro/.test(t)&&/(quita|quitar|resta|restar|retira|retirar|saca|sacar|anade|añade|suma|sumar|mete|meter|ingreso|ingresa|ingresar|guarda|guardar|ahorra|ahorrar|pasa|pasar|mueve|mover)/.test(t)){
+
+ if(/(mueve|mover|pasa|pasar|traslada|trasladar|transfiere|transferir)/.test(t)&&/ahorro/.test(t)&&/(ingreso|ingresos|cuenta|bbva|dia a dia)/.test(t)){
+  const p=parseVoz(texto);
+  if(p.cantidad==null||!(p.cantidad>0)){msg.textContent='🎤 «'+texto+'» → no he pillado la cantidad. Di: «mueve 100 euros de ingresos a ahorro».';hablar('No he pillado la cantidad.');return true}
+  const aAhorro=/(a|al|hacia|para)\s+(el\s+|la\s+)?(ahorro|cuenta ahorro)/.test(t)||/de ingresos a/.test(t);
+  guardarCopia();
+  if(aAhorro){
+   movimientos.push({id:uid(),ts:Date.now(),tipo:'gasto',concepto:'A ahorro',cantidad:p.cantidad,metodo:'Transferencia',fecha:HOY,categoria:'Bizum y transferencias'});
+   store.set('movimientos',movimientos);
+   if(!ahorros.length)ahorros.push({id:uid(),ts:Date.now(),banco:'Trade Republic',cantidad:0});
+   const destino=ahorros.find(x=>/trade republic/i.test(x.banco))||ahorros[0];
+   destino.cantidad=Math.round((destino.cantidad+p.cantidad)*100)/100;
+  }else{
+   if(!ahorros.length||totalAhorro()<p.cantidad){msg.textContent='No hay tanto en el ahorro para mover '+eur(p.cantidad)+'.';hablar('No hay tanto en el ahorro.');return true}
+   let restante=p.cantidad;
+   for(const x of [...ahorros].sort((a,b)=>b.cantidad-a.cantidad)){if(restante<=0)break;const q=Math.min(x.cantidad,restante);x.cantidad=Math.round((x.cantidad-q)*100)/100;restante-=q}
+   movimientos.push({id:uid(),ts:Date.now(),tipo:'ingreso',concepto:'Desde ahorro',cantidad:p.cantidad,metodo:'Transferencia',fecha:HOY,categoria:'Ingresos'});
+   store.set('movimientos',movimientos);
+  }
+  store.set('ahorros',ahorros);render();sonidoCaja();
+  const texto2='Movidos '+eur(p.cantidad)+(aAhorro?' de ingresos a ahorro. Ahorro total: ':' de ahorro a ingresos. Ahorro total: ')+eur(totalAhorro())+'.';
+  mostrarDeshacer(msg,texto2);hablar(texto2);
+  return true;
+ }
+ if(/(quita|borra|elimina|deshaz)/.test(t)&&/(ultimo|último|ultima|última)/.test(t)){
+  if(!movimientos.length){msg.textContent='No hay movimientos que quitar.';return true}
+  guardarCopia();
+  const ultimo=[...movimientos].sort((a,b)=>b.ts-a.ts)[0];
+  movimientos=movimientos.filter(m=>m.id!==ultimo.id);store.set('movimientos',movimientos);render();
+  mostrarDeshacer(msg,'Quitado el último: '+ultimo.concepto+' · '+eur(ultimo.cantidad)+'.');
+  hablar('Quitado el último movimiento.');
+  return true;
+ }
+ if(/ahorro/.test(t)&&/(quita|quitar|resta|restar|retira|retirar|saca|sacar|anade|añade|suma|sumar|mete|meter|ingreso|ingresa|ingresar|guarda|guardar|ahorra|ahorrar|pasa|pasar|mueve|mover|pon|ponme|deposita|depositar)/.test(t)){
   const p=parseVoz(texto);
   if(p.cantidad==null||!(p.cantidad>0)){msg.textContent='🎤 «'+texto+'» → no he pillado la cantidad. Di: «ingreso en ahorro, 100 euros» o «quita 50 euros de ahorro».';hablar('No he pillado la cantidad.');return true}
   const negativo=/(quita|quitar|resta|restar|retira|retirar|saca|sacar)/.test(t);
