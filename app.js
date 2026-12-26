@@ -257,12 +257,16 @@ function renderGastos(){
   $('#categoria-detalle-card').classList.remove('hidden');
   $('#categoria-detalle-titulo').textContent=c+' · '+eur(ms.reduce((a,m)=>a+m.cantidad,0));
   $('#categoria-detalle').innerHTML=ms.map(m=>`<div class="mov"><div><div class="concepto">${esc(m.concepto)}</div><div class="detalle">${fechaLarga(m.fecha)}${m.metodo?' · '+esc(m.metodo):''}</div></div><span class="cantidad gasto">−${eur(m.cantidad)}</span></div>`).join('');
-  $('#categoria-detalle-card').scrollIntoView({behavior:'smooth'});
+
  });
 }
+$('#categoria-detalle-cerrar').onclick=()=>$('#categoria-detalle-card').classList.add('hidden');
+$('#categoria-detalle-card').onclick=e=>{if(e.target.id==='categoria-detalle-card')e.target.classList.add('hidden')};
 document.querySelectorAll('.periodo').forEach(b=>b.onclick=()=>{
  periodoGastos=b.dataset.periodo;
- document.querySelectorAll('.periodo').forEach(x=>x.classList.toggle('on-gasto',x===b));
+ $('#categoria-detalle-cerrar').onclick=()=>$('#categoria-detalle-card').classList.add('hidden');
+$('#categoria-detalle-card').onclick=e=>{if(e.target.id==='categoria-detalle-card')e.target.classList.add('hidden')};
+document.querySelectorAll('.periodo').forEach(x=>x.classList.toggle('on-gasto',x===b));
  $('#categoria-detalle-card').classList.add('hidden');
  renderGastos();
 });

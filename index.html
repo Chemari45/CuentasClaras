@@ -47,9 +47,13 @@
       <p class="hint" id="gastos-resumen"></p>
       <div id="lista-categorias"></div>
     </div>
-    <div class="card hidden" id="categoria-detalle-card">
-      <h2 id="categoria-detalle-titulo"></h2>
-      <div id="categoria-detalle"></div>
+    <div class="hidden" id="categoria-detalle-card">
+      <div class="card detalle-ventana">
+        <button id="categoria-detalle-cerrar" class="cerrar-detalle" aria-label="Cerrar">✕ Cerrar</button>
+        <h2 id="categoria-detalle-titulo"></h2>
+        <p class="hint">Cada gasto concreto de esta categoría, con su concepto, fecha y cantidad.</p>
+        <div id="categoria-detalle"></div>
+      </div>
     </div>
   </section>
 
