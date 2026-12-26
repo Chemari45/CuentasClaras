@@ -438,10 +438,12 @@ function ponerACero(que,msg){
  return true;
 }
 function cambiarAhorro(delta,msg,bancoBuscado){
- if(!ahorros.length){msg.textContent='No tienes ahorro apuntado todavía.';hablar('No tienes ahorro apuntado todavía.');return false}
+ if(!ahorros.length&&delta<0){msg.textContent='No tienes ahorro apuntado todavía.';hablar('No tienes ahorro apuntado todavía.');return false}
+ if(!ahorros.length&&delta>0){ahorros.push({id:uid(),ts:Date.now(),banco:bancoBuscado||'Trade Republic',cantidad:0})}
  guardarCopia();
  let restante=Math.abs(delta);
  let orden=[...ahorros].sort((a,b)=>b.cantidad-a.cantidad);
+ const tr=ahorros.find(x=>/trade republic/i.test(x.banco));if(tr&&delta>0)orden=[tr];
  if(bancoBuscado){
   const m=ahorros.find(x=>x.banco.toLowerCase().includes(bancoBuscado.toLowerCase()));
   if(m)orden=[m];
@@ -464,13 +466,13 @@ function ordenDeVoz(texto){
   if(/ahorro/.test(t)){show('ahorro');return ponerACero('ahorro',$('#ahorro-voice-msg'))}
   if(/(ingreso|gasto|nomina|bbva)/.test(t)){show('hoy');return ponerACero('ingresos',msg)}
  }
- if(/ahorro/.test(t)&&/(quita|quitar|resta|restar|retira|retirar|saca|sacar|anade|añade|suma|sumar|mete|meter)/.test(t)){
+ if(/ahorro/.test(t)&&/(quita|quitar|resta|restar|retira|retirar|saca|sacar|anade|añade|suma|sumar|mete|meter|ingreso|ingresa|ingresar|guarda|guardar|ahorra|ahorrar|pasa|pasar|mueve|mover)/.test(t)){
   const p=parseVoz(texto);
-  if(p.cantidad==null||!(p.cantidad>0)){msg.textContent='🎤 «'+texto+'» → no he pillado la cantidad. Di: «quita 50 euros de ahorro».';hablar('No he pillado la cantidad.');return true}
+  if(p.cantidad==null||!(p.cantidad>0)){msg.textContent='🎤 «'+texto+'» → no he pillado la cantidad. Di: «ingreso en ahorro, 100 euros» o «quita 50 euros de ahorro».';hablar('No he pillado la cantidad.');return true}
   const negativo=/(quita|quitar|resta|restar|retira|retirar|saca|sacar)/.test(t);
-  const banco=ahorros.map(x=>x.banco).find(b=>t.includes(b.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')))||'';
-  show('ahorro');
-  return cambiarAhorro(negativo?-p.cantidad:p.cantidad,$('#ahorro-voice-msg'),banco);
+  let banco=ahorros.map(x=>x.banco).find(b=>t.includes(b.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')))||'';
+  if(!banco&&/trade republic|treid republic|trade/.test(t))banco='Trade Republic';
+  return cambiarAhorro(negativo?-p.cantidad:p.cantidad,msg,banco);
  }
  return null;
 }
