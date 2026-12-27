@@ -43,7 +43,7 @@ function htmlTotales(t){
 function htmlMov(m){
  return `<div class="mov"><div><div class="concepto">${esc(m.concepto)}</div>
  <div class="detalle">${m.metodo?esc(m.metodo)+' · ':''}${m.tipo==='gasto'?'Gasto':'Ingreso'}</div></div>
- <div style="display:flex;align-items:center;gap:8px"><span class="cantidad ${m.tipo}">${m.tipo==='gasto'?'−':'+'}${eur(m.cantidad)}</span>
+ <div style="display:flex;align-items:center;gap:8px"><span class="cantidad ${m.tipo==='gasto'||m.cantidad<0?'gasto':'ingreso'}">${m.tipo==='gasto'||m.cantidad<0?'−':'+'}${eur(Math.abs(m.cantidad))}</span>
  <span class="acciones"><button data-edit="${m.id}" title="Editar">✏️</button><button data-del="${m.id}" title="Borrar">🗑️</button></span></div></div>`;
 }
 function bindMovs(box){
@@ -587,6 +587,22 @@ function ordenDeVoz(texto){
   movimientos=movimientos.filter(m=>m.id!==ultimo.id);store.set('movimientos',movimientos);render();
   mostrarDeshacer(msg,'Quitado el último: '+ultimo.concepto+' · '+eur(ultimo.cantidad)+'.');
   hablar('Quitado el último movimiento.');
+  return true;
+ }
+
+ if(/ingresos?/.test(t)&&!/(ahorro|efectivo|bolsillo)/.test(t)&&/(quita|quitame|quitar|resta|restame|restar|retira|retirar|saca|sacame|sacar|anade|añade|añademe|suma|sumame|sumar|mete|meteme|meter|pon|ponme|poner)/.test(t)){
+  const p=parseVoz(texto);
+  if(p.cantidad==null||!(p.cantidad>0)){msg.textContent='🎤 «'+texto+'» → no he pillado la cantidad. Di: «suma 100 euros a ingresos concepto nómina» o «quita 20 de ingresos».';hablar('No he pillado la cantidad.');return true}
+  const negativo=/(quita|quitame|quitar|resta|restame|restar|retira|retirar|saca|sacame|sacar)/.test(t);
+  guardarCopia();
+  let concepto=(p.concepto||'').replace(/\b(a|en|de|del|los|las)?\s*ingresos?\b/gi,'').replace(/\b(suma|sumame|pon|ponme|mete|meteme|anade|añade|quita|quitame|resta|restame|saca|sacame|retira)\b/gi,'').replace(/\s+/g,' ').trim();
+  if(!concepto)concepto=negativo?'Quitado de ingresos':'Ingreso';
+  concepto=concepto.charAt(0).toUpperCase()+concepto.slice(1);
+  movimientos.push({id:uid(),ts:Date.now(),tipo:'ingreso',concepto:concepto,cantidad:negativo?-p.cantidad:p.cantidad,metodo:p.metodo||'',fecha:HOY,categoria:'Ingresos'});
+  store.set('movimientos',movimientos);render();sonidoCaja();show('hoy');
+  const tHoy=totales(movimientos.filter(m=>m.fecha===HOY));
+  const texto2=(negativo?'Quitados ':'Sumados ')+eur(p.cantidad)+(negativo?' de ingresos. Ingresos de hoy: ':' a ingresos. Ingresos de hoy: ')+eur(tHoy.ing)+'.';
+  mostrarDeshacer(msg,texto2);hablar(texto2);
   return true;
  }
  if(/ahorro/.test(t)&&/(quita|quitar|resta|restar|retira|retirar|saca|sacar|anade|añade|suma|sumar|mete|meter|ingreso|ingresa|ingresar|guarda|guardar|ahorra|ahorrar|pasa|pasar|mueve|mover|pon|ponme|deposita|depositar)/.test(t)){
