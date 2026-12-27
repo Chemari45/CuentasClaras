@@ -28,6 +28,7 @@ function show(view){
  render();
 }
 $$('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.view));
+document.addEventListener('click',e=>{if(e.target.closest('#casilla-efectivo'))show('efectivo')});
 
 function totales(lista){
  const ing=lista.filter(m=>m.tipo==='ingreso').reduce((a,m)=>a+m.cantidad,0);
@@ -37,7 +38,7 @@ function totales(lista){
 function htmlTotales(t){
  return `<div class="total"><small>Ingresos</small><b class="pos">+${eur(t.ing)}</b></div>
  <div class="total"><small>Gastos</small><b class="neg">−${eur(t.gas)}</b></div>
- <div class="total"><small>Efectivo</small><b class="pos">${eur(efectivo)}</b></div>
+ <div class="total" id="casilla-efectivo" style="cursor:pointer"><small>Efectivo</small><b class="pos">${eur(efectivo)}</b></div>
  <div class="total"><small>Balance</small><b class="${t.bal>=0?'pos':'neg'}">${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))}</b></div>`;
 }
 function htmlMov(m){
