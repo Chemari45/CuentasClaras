@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0d2a5c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="app.css?v=41">
+<link rel="stylesheet" href="app.css?v=42">
 </head>
 <body>
 <header>
@@ -189,7 +189,11 @@
   <section id="view-analisis" class="hidden">
     <div class="card">
       <h2>📊 Análisis de tus gastos</h2>
+      <button id="analisis-sin-ia" class="primary big">Análisis sin IA</button>
+      <button id="analisis-con-ia" class="big">🤖 Análisis con IA</button>
+      <p class="hint">El análisis con IA usa tu clave de Gemini de la pestaña Gemini y le manda tus movimientos del mes para que te aconseje.</p>
       <div id="analisis-contenido"></div>
+      <pre id="analisis-ia" class="hidden"></pre>
     </div>
   </section>
 
@@ -221,7 +225,7 @@
 
 
 <script>window.SYNC_CFG={prefix:'cuentasclaras_',file:'cuentasclaras.json',app:'Cuentas claras',keys:['movimientos','ahorros'],syncedLabel:'tus gastos, ingresos y ahorro',secretLabel:'la clave de Gemini',onApplied:function(){if(window.__cuentasRefresh)window.__cuentasRefresh()}};</script>
-<script src="app.js?v=41"></script>
-<script src="sync.js?v=41"></script>
+<script src="app.js?v=42"></script>
+<script src="sync.js?v=42"></script>
 </body>
 </html>

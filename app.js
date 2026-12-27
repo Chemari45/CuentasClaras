@@ -817,6 +817,24 @@ $('#save-gemini-key').onclick=()=>{
  if(!/^(AIza[\w-]{20,}|AQ\.[\w-]{20,})$/.test(v)){alert('Esa clave no parece correcta.');return}
  geminiKey.set(v);$('#gemini-key').value='••••••••••••';alert('Clave guardada solo en este dispositivo.');
 };
+
+$('#analisis-sin-ia').onclick=()=>{renderAnalisis();$('#analisis-contenido').scrollIntoView({behavior:'smooth'})};
+$('#analisis-con-ia').onclick=async()=>{
+ const box=$('#analisis-ia');box.classList.remove('hidden');
+ if(!geminiKey.get()){box.textContent='Primero pega y guarda tu clave de Gemini en la pestaña Gemini.';return}
+ box.textContent='Analizando tus gastos…';
+ const pref=HOY.slice(0,7);
+ const lista=movimientos.filter(m=>m.fecha.startsWith(pref)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+ const t=totales(lista);
+ const resumen=lista.map(m=>m.fecha+' '+(m.tipo==='gasto'?'-':'+')+m.cantidad+' € '+m.concepto+' ['+categoriaDe(m)+']').join('\n')||'Sin movimientos este mes.';
+ const prompt='Eres un asesor claro y directo de cuentas de casa en España. Analiza estos gastos del mes y responde en español, concreto y sin rodeos: 1) dónde gasto más dinero, 2) dónde gasto menos, 3) dónde consideras que no debería gastar tanto y por qué, también por salud si aplica, por ejemplo tabaco o bares, 4) consejos prácticos para gastar menos con cantidades concretas de ahorro al mes y al año. No inventes movimientos que no estén en la lista.\nIngresos: '+t.ing+' €. Gastos: '+t.gas+' €. Balance: '+t.bal+' €. Ahorro en bancos: '+totalAhorro()+' €. Efectivo de bolsillo: '+efectivo+' €.\nMovimientos:\n'+resumen;
+ try{
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':geminiKey.get()},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.4,maxOutputTokens:4096}})});
+  if(!r.ok){let m='';try{const j=await r.json();m=j.error?.message||''}catch(e){}throw new Error(r.status===429?'Has llegado al límite gratuito de Gemini. Espera un poco.':'Error de Gemini ('+r.status+') '+(m||''))}
+  const j=await r.json();
+  box.textContent=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim()||'Gemini no ha devuelto texto. Inténtalo otra vez.';
+ }catch(e){box.textContent=e.message||'No se pudo contactar con Gemini. Comprueba la conexión.'}
+};
 $$('.preset').forEach(b=>b.onclick=()=>{$('#ai-question').value=b.dataset.q});
 $('#ask-ai').onclick=async()=>{
  const box=$('#ai-answer');
