@@ -37,8 +37,8 @@ function totales(lista){
 function htmlTotales(t){
  return `<div class="total"><small>Ingresos</small><b class="pos">+${eur(t.ing)}</b></div>
  <div class="total"><small>Gastos</small><b class="neg">−${eur(t.gas)}</b></div>
- <div class="total"><small>Balance</small><b class="${t.bal>=0?'pos':'neg'}">${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))}</b></div>
- <div class="total"><small>💶 Efectivo</small><b class="pos">${eur(efectivo)}</b></div>`;
+ <div class="total"><small>Efectivo</small><b class="pos">${eur(efectivo)}</b></div>
+ <div class="total"><small>Balance</small><b class="${t.bal>=0?'pos':'neg'}">${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))}</b></div>`;
 }
 function htmlMov(m){
  return `<div class="mov"><div><div class="concepto">${esc(m.concepto)}</div>
