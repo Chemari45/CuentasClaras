@@ -22,7 +22,7 @@ $('#fecha-hoy').textContent=hoy.toLocaleDateString('es-ES',{weekday:'long',day:'
 $('#f-fecha').value=HOY;
 
 function show(view){
- ['gastos','hoy','semana','mes','ahorro','balance','fijos','gemini'].forEach(v=>$('#view-'+v).classList.toggle('hidden',v!==view));
+ ['gastos','hoy','semana','mes','ahorro','efectivo','balance','fijos','gemini'].forEach(v=>$('#view-'+v).classList.toggle('hidden',v!==view));
  $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view===view));
  window.scrollTo({top:0,behavior:'smooth'});
  render();
@@ -157,6 +157,18 @@ function limpiarAhorroForm(){
  $('#ahorro-cancelar').classList.add('hidden');
 }
 $('#ahorro-cancelar').onclick=limpiarAhorroForm;
+
+function cambiarEfectivoManual(signo){
+ const inp=$('#e-cantidad'),msg=$('#efectivo-msg');
+ const v=parseFloat((inp.value||'').replace(',','.'));
+ if(!(v>0)){msg.textContent='Escribe primero la cantidad.';return}
+ guardarCopia();
+ efectivo=Math.round((efectivo+signo*v)*100)/100;store.set('efectivo',efectivo);inp.value='';render();sonidoCaja();
+ const texto=(signo>0?'Metidos ':'Sacados ')+eur(v)+' de efectivo. Llevas '+eur(efectivo)+' en efectivo.';
+ mostrarDeshacer(msg,texto);hablar(texto);
+}
+$('#efectivo-meter').onclick=()=>cambiarEfectivoManual(1);
+$('#efectivo-sacar').onclick=()=>cambiarEfectivoManual(-1);
 $('#cero-ingresos').onclick=()=>ponerACero('ingresos',$('#voice-msg'));
 $('#cero-ahorro').onclick=()=>ponerACero('ahorro',$('#ahorro-voice-msg'));
 $('#cero-todo').onclick=()=>ponerACero('todo',$('#balance-msg'));
@@ -317,6 +329,7 @@ function render(){
  renderBalanceMes();
  renderDia(HOY,$('#lista-hoy'),$('#totales-hoy'));
  renderSemana();renderMes();renderAhorro();renderBalance();renderGastos();renderFijos();
+ const be=$('#balance-efectivo');if(be)be.innerHTML=`<small>Efectivo de bolsillo</small><div class="grande pos">${eur(efectivo)}</div><div class="detalle">El dinero que llevas encima.</div>`;
 }
 window.__cuentasRefresh=render;
 
@@ -546,7 +559,7 @@ function ordenDeVoz(texto){
   return true;
  }
 
- if(/efectivo|bolsillo/.test(t)&&/(quita|quitame|quitar|resta|restame|restar|retira|retirar|saca|sacame|sacar|anade|añade|añademe|suma|sumame|sumar|mete|meteme|meter|ingreso|ingresa|ingresar|guarda|guardar|pon|ponme|poner|gasto|gasta|gastar|paga|pagar)/.test(t)){
+ if(/efectivo|bolsillo/.test(t)&&/(quita|quitame|quitar|resta|restame|restar|retira|retirar|saca|sacame|sacar|anade|añade|añademe|añadir|anadir|suma|sumame|sumar|mete|meteme|meter|ingreso|ingresa|ingresar|guarda|guardar|pon|ponme|poner|gasto|gasta|gastar|paga|pagar)/.test(t)){
   const p=parseVoz(texto);
   if(p.cantidad==null||!(p.cantidad>0)){msg.textContent='🎤 «'+texto+'» → no he pillado la cantidad. Di: «pon 100 de efectivo» o «quita 20 de efectivo».';hablar('No he pillado la cantidad.');return true}
   const negativo=/(quita|quitame|quitar|resta|restame|restar|retira|retirar|saca|sacame|sacar|gasto|gasta|gastar|paga|pagar)/.test(t);

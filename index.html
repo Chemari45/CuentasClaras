@@ -26,6 +26,7 @@
     <button data-view="semana">Semana</button>
     <button data-view="mes">Mes</button>
     <button data-view="ahorro">Ahorro</button>
+    <button data-view="efectivo">Efectivo</button>
     <button data-view="balance">Balance</button>
     <button data-view="fijos">🔁 Fijos</button>
     <button data-view="gemini">Gemini</button>
@@ -144,6 +145,18 @@
       <button id="ahorro-mic" class="primary big">🎤 Dictar banco y cantidad</button>
       <button id="ahorro-guardar" class="primary big">Guardar</button>
       <button id="ahorro-cancelar" class="hidden">Cancelar edición</button>
+    </div>
+  </section>
+
+  <section id="view-efectivo" class="hidden">
+    <div class="card balance-mes" id="balance-efectivo"></div>
+    <div class="card">
+      <h2>Meter o sacar efectivo</h2>
+      <p class="hint">El dinero que llevas en el bolsillo. Por voz: «añadir 200 euros al efectivo», «quita 20 de efectivo».</p>
+      <label>Cantidad (€) <input id="e-cantidad" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></label>
+      <p class="voice-msg" id="efectivo-msg"></p>
+      <button id="efectivo-meter" class="primary big">➕ Meter en efectivo</button>
+      <button id="efectivo-sacar" class="big">➖ Sacar de efectivo</button>
     </div>
   </section>
 
