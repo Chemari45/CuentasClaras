@@ -158,7 +158,6 @@ $('#ahorro-cancelar').onclick=limpiarAhorroForm;
 $('#cero-ingresos').onclick=()=>ponerACero('ingresos',$('#voice-msg'));
 $('#cero-ahorro').onclick=()=>ponerACero('ahorro',$('#ahorro-voice-msg'));
 $('#cero-todo').onclick=()=>ponerACero('todo',$('#balance-msg'));
-
 $('#ahorro-guardar').onclick=()=>{
  const banco=$('#a-banco').value.trim();
  const cantidad=parseFloat(String($('#a-cantidad').value).replace(',','.'));
@@ -472,7 +471,8 @@ function mostrarDeshacer(msg,texto){
   let c=copiaAntesDeCero;
   if(!c){try{c=JSON.parse(localStorage.getItem('cuentasclaras_copia_cero')||'null')}catch(e){}}
   if(!c){msg.textContent='No hay nada que deshacer.';return}
-  movimientos=c.movimientos||[];ahorros=c.ahorros||[];store.set('movimientos',movimientos);store.set('ahorros',ahorros);
+  movimientos=c.movimientos||[];ahorros=c.ahorros||[];
+  store.set('movimientos',movimientos);store.set('ahorros',ahorros);
   copiaAntesDeCero=null;try{localStorage.removeItem('cuentasclaras_copia_cero')}catch(e){}
   render();msg.textContent='↩️ Deshecho. Todo ha vuelto como estaba.';
   hablar('Deshecho. Todo ha vuelto como estaba.');
@@ -511,7 +511,6 @@ function cambiarAhorro(delta,msg,bancoBuscado){
  mostrarDeshacer(msg,texto);hablar(texto);
  return true;
 }
-
 function ordenDeVoz(texto){
  const t=texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const msg=$('#voice-msg');
