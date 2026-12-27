@@ -139,15 +139,16 @@ function renderAhorro(){
  });
 }
 function renderBalance(){
- const t=balanceMesActual(), ah=totalAhorro(), total=t.bal+ah;
+ const t=balanceMesActual(), ah=totalAhorro(), total=t.bal+ah+efectivo;
  $('#balance-total').innerHTML=`<small>Balance total · todo sumado</small>
  <div class="grande ${total>=0?'pos':'neg'}">${total>=0?'+':'−'}${eur(Math.abs(total))}</div>
- <div class="detalle">Lo que te queda del mes ${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))} + ahorro ${eur(ah)}</div>`;
+ <div class="detalle">Lo que te queda del mes ${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))} + ahorro ${eur(ah)} + efectivo ${eur(efectivo)}</div>`;
  $('#balance-detalle').innerHTML=
   `<div class="mov"><div><div class="concepto">Ingresos del mes</div></div><span class="cantidad ingreso">+${eur(t.ing)}</span></div>`+
   `<div class="mov"><div><div class="concepto">Gastos del mes</div></div><span class="cantidad gasto">−${eur(t.gas)}</span></div>`+
   `<div class="mov"><div><div class="concepto">Lo que te queda del mes</div></div><span class="cantidad ${t.bal>=0?'ingreso':'gasto'}">${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))}</span></div>`+
   (ahorros.length?ahorros.map(x=>`<div class="mov"><div><div class="concepto">🏦 ${esc(x.banco)}</div><div class="detalle">Ahorro</div></div><span class="cantidad ingreso">${eur(x.cantidad)}</span></div>`).join(''):'<p class="vacio">Todavía no has apuntado ahorro en ningún banco.</p>')+
+  `<div class="mov"><div><div class="concepto">💶 Efectivo de bolsillo</div></div><span class="cantidad ingreso">${eur(efectivo)}</span></div>`+
   `<div class="mov"><div><div class="concepto"><strong>Total general</strong></div></div><span class="cantidad ${total>=0?'ingreso':'gasto'}"><strong>${total>=0?'+':'−'}${eur(Math.abs(total))}</strong></span></div>`;
 }
 function limpiarAhorroForm(){
