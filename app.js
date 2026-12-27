@@ -10,6 +10,7 @@ const store={
 let movimientos=store.get('movimientos',[]);
 let ahorros=store.get('ahorros',[]);
 let fijos=store.get('fijos',[]);
+let efectivo=store.get('efectivo',0);
 let editandoAhorro=null;
 let tipo='gasto', editando=null;
 const hoy=new Date();
@@ -36,6 +37,7 @@ function totales(lista){
 function htmlTotales(t){
  return `<div class="total"><small>Ingresos</small><b class="pos">+${eur(t.ing)}</b></div>
  <div class="total"><small>Gastos</small><b class="neg">−${eur(t.gas)}</b></div>
+ <div class="total"><small>Efectivo</small><b class="pos">${eur(efectivo)}</b></div>
  <div class="total"><small>Balance</small><b class="${t.bal>=0?'pos':'neg'}">${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))}</b></div>`;
 }
 function htmlMov(m){
@@ -463,7 +465,7 @@ async function pedirPermisoMicro(msg){
 
 /* ---- Poner a cero y órdenes de ahorro, con deshacer ---- */
 let copiaAntesDeCero=null;
-function guardarCopia(){copiaAntesDeCero={movimientos:JSON.parse(JSON.stringify(movimientos)),ahorros:JSON.parse(JSON.stringify(ahorros))};try{localStorage.setItem('cuentasclaras_copia_cero',JSON.stringify(copiaAntesDeCero))}catch(e){}}
+function guardarCopia(){copiaAntesDeCero={movimientos:JSON.parse(JSON.stringify(movimientos)),ahorros:JSON.parse(JSON.stringify(ahorros)),efectivo:efectivo};try{localStorage.setItem('cuentasclaras_copia_cero',JSON.stringify(copiaAntesDeCero))}catch(e){}}
 function mostrarDeshacer(msg,texto){
  msg.innerHTML='✅ '+esc(texto)+' <button id="deshacer-cero" type="button">Deshacer</button>';
  const b=msg.querySelector('#deshacer-cero');
@@ -471,8 +473,8 @@ function mostrarDeshacer(msg,texto){
   let c=copiaAntesDeCero;
   if(!c){try{c=JSON.parse(localStorage.getItem('cuentasclaras_copia_cero')||'null')}catch(e){}}
   if(!c){msg.textContent='No hay nada que deshacer.';return}
-  movimientos=c.movimientos||[];ahorros=c.ahorros||[];
-  store.set('movimientos',movimientos);store.set('ahorros',ahorros);
+  movimientos=c.movimientos||[];ahorros=c.ahorros||[];efectivo=c.efectivo||0;
+  store.set('movimientos',movimientos);store.set('ahorros',ahorros);store.set('efectivo',efectivo);
   copiaAntesDeCero=null;try{localStorage.removeItem('cuentasclaras_copia_cero')}catch(e){}
   render();msg.textContent='↩️ Deshecho. Todo ha vuelto como estaba.';
   hablar('Deshecho. Todo ha vuelto como estaba.');
@@ -540,6 +542,25 @@ function ordenDeVoz(texto){
   }
   store.set('ahorros',ahorros);render();sonidoCaja();
   const texto2='Movidos '+eur(p.cantidad)+(aAhorro?' de ingresos a ahorro. Ahorro total: ':' de ahorro a ingresos. Ahorro total: ')+eur(totalAhorro())+'.';
+  mostrarDeshacer(msg,texto2);hablar(texto2);
+  return true;
+ }
+
+ if(/efectivo|bolsillo/.test(t)&&/(quita|quitame|quitar|resta|restame|restar|retira|retirar|saca|sacame|sacar|anade|añade|añademe|suma|sumame|sumar|mete|meteme|meter|ingreso|ingresa|ingresar|guarda|guardar|pon|ponme|poner|gasto|gasta|gastar|paga|pagar)/.test(t)){
+  const p=parseVoz(texto);
+  if(p.cantidad==null||!(p.cantidad>0)){msg.textContent='🎤 «'+texto+'» → no he pillado la cantidad. Di: «pon 100 de efectivo» o «quita 20 de efectivo».';hablar('No he pillado la cantidad.');return true}
+  const negativo=/(quita|quitame|quitar|resta|restame|restar|retira|retirar|saca|sacame|sacar|gasto|gasta|gastar|paga|pagar)/.test(t);
+  guardarCopia();
+  efectivo=Math.round((efectivo+(negativo?-p.cantidad:p.cantidad))*100)/100;
+  store.set('efectivo',efectivo);
+  const concepto=(p.concepto||'').replace(/\b(en|de|del)?\s*(efectivo|bolsillo)\b/gi,'').trim();
+  if(negativo&&concepto&&!/^(quita|quitame|resta|restame|saca|sacame|retira|gasto|gasta|paga)$/i.test(concepto)){
+   const datos={tipo:'gasto',concepto:concepto.charAt(0).toUpperCase()+concepto.slice(1),cantidad:p.cantidad,metodo:'Efectivo',fecha:HOY};
+   datos.categoria=categoriaDe(datos);
+   movimientos.push({id:uid(),ts:Date.now(),...datos});store.set('movimientos',movimientos);
+  }
+  render();sonidoCaja();show('hoy');
+  const texto2=(negativo?'Quitados ':'Puestos ')+eur(p.cantidad)+(negativo?' de efectivo. Te quedan ':' de efectivo. Llevas ')+eur(efectivo)+' en efectivo.';
   mostrarDeshacer(msg,texto2);hablar(texto2);
   return true;
  }

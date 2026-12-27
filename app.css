@@ -28,7 +28,7 @@ button{cursor:pointer;font:inherit}
 .tipo{padding:14px;border-radius:12px;border:2px solid #b9bfae;background:#fff;font-weight:800;font-size:1.05em}
 .tipo.on-gasto{background:#fdecea;border-color:var(--rojo);color:var(--rojo)}
 .tipo.on-ingreso{background:#e6f4ea;border-color:var(--verde2);color:var(--verde)}
-.totales{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:6px 0 14px}
+.totales{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin:6px 0 14px}
 .total{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:12px;text-align:center}
 .total small{display:block;color:#5a645e;font-weight:700}
 .total b{font-size:1.3em}
