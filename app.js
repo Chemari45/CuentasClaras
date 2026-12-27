@@ -566,12 +566,6 @@ function ordenDeVoz(texto){
   guardarCopia();
   efectivo=Math.round((efectivo+(negativo?-p.cantidad:p.cantidad))*100)/100;
   store.set('efectivo',efectivo);
-  const concepto=(p.concepto||'').replace(/\b(en|de|del)?\s*(efectivo|bolsillo)\b/gi,'').trim();
-  if(negativo&&concepto&&!/^(quita|quitame|resta|restame|saca|sacame|retira|gasto|gasta|paga)$/i.test(concepto)){
-   const datos={tipo:'gasto',concepto:concepto.charAt(0).toUpperCase()+concepto.slice(1),cantidad:p.cantidad,metodo:'Efectivo',fecha:HOY};
-   datos.categoria=categoriaDe(datos);
-   movimientos.push({id:uid(),ts:Date.now(),...datos});store.set('movimientos',movimientos);
-  }
   render();sonidoCaja();show('hoy');
   const texto2=(negativo?'Quitados ':'Puestos ')+eur(p.cantidad)+(negativo?' de efectivo. Te quedan ':' de efectivo. Llevas ')+eur(efectivo)+' en efectivo.';
   mostrarDeshacer(msg,texto2);hablar(texto2);
