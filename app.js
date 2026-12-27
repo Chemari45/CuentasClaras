@@ -391,7 +391,7 @@ function numeroDePalabras(frase){
 }
 function parseVoz(texto){
  let t=' '+texto.toLowerCase().normalize('NFC').replace(/€/g,' euros ').replace(/[;:]/g,' ').replace(/\s+/g,' ')+' ';
- t=t.replace(/\b(bizu|bisum|bizun|bizún|bizzum|bizum)\b/g,'bizum').replace(/\b(nomina|nómina)\b/g,'nómina').replace(/\b(ingresa|ingresan|ingresame|ingrésame)\b/g,'ingreso');
+ t=t.replace(/(\d+)\s+con\s+(\d{1,2})\s*(?:euros?|céntimos|centimos)\b/g,'$1,$2 euros').replace(/\b(bizu|bisum|bizun|bizún|bizzum|bizum)\b/g,'bizum').replace(/\b(nomina|nómina)\b/g,'nómina').replace(/\b(ingresa|ingresan|ingresame|ingrésame)\b/g,'ingreso');
  const out={tipo:'gasto',metodo:'',cantidad:null,concepto:''};
  if(/\b(ingreso|ingresado|ingresada|cobrado|cobrada|cobro|me han pagado|me han ingresado|me han hecho un bizum|bizum recibido|nómina|nomina|sueldo|pensión|pension)\b/.test(t)&&!/\bgasto\b/.test(t))out.tipo='ingreso';
  if(/\bbizum\b/.test(t))out.metodo='Bizum';
@@ -412,7 +412,7 @@ function parseVoz(texto){
    const palabras=conEuros[1].split(/\s+/);
    for(let i=0;i<palabras.length&&out.cantidad==null;i++){
     const n=numeroDePalabras(palabras.slice(i).join(' '));
-    if(n!=null){out.cantidad=n;resto=t.replace(palabras.slice(i).join(' ')+' euros',' ');break}
+    if(n!=null){out.cantidad=n;resto=t.replace(new RegExp(palabras.slice(i).join(' ')+' euros?\\b'),' ');break}
    }
    if(out.cantidad!=null){
     const tras=resto.match(/\b(?:con|y)\s+([a-záéíóúñ]+(?:\s+y\s+[a-záéíóúñ]+)?)(\s+(?:céntimos|centimos))?\b/);
