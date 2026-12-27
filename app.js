@@ -22,7 +22,7 @@ $('#fecha-hoy').textContent=hoy.toLocaleDateString('es-ES',{weekday:'long',day:'
 $('#f-fecha').value=HOY;
 
 function show(view){
- ['gastos','hoy','semana','mes','ahorro','efectivo','balance','fijos','gemini'].forEach(v=>$('#view-'+v).classList.toggle('hidden',v!==view));
+ ['gastos','hoy','semana','mes','ahorro','balance','fijos','gemini'].forEach(v=>$('#view-'+v).classList.toggle('hidden',v!==view));
  $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view===view));
  window.scrollTo({top:0,behavior:'smooth'});
  render();
@@ -37,7 +37,8 @@ function totales(lista){
 function htmlTotales(t){
  return `<div class="total"><small>Ingresos</small><b class="pos">+${eur(t.ing)}</b></div>
  <div class="total"><small>Gastos</small><b class="neg">−${eur(t.gas)}</b></div>
- <div class="total"><small>Balance</small><b class="${t.bal>=0?'pos':'neg'}">${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))}</b></div>`;
+ <div class="total"><small>Balance</small><b class="${t.bal>=0?'pos':'neg'}">${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))}</b></div>
+ <div class="total"><small>💶 Efectivo</small><b class="pos">${eur(efectivo)}</b></div>`;
 }
 function htmlMov(m){
  return `<div class="mov"><div><div class="concepto">${esc(m.concepto)}</div>
@@ -104,9 +105,6 @@ function renderMes(){
 }
 function totalAhorro(){return ahorros.reduce((a,x)=>a+x.cantidad,0)}
 function renderEfectivo(){
- $('#balance-efectivo').innerHTML=`<small>Efectivo de bolsillo</small>
- <div class="grande pos">${eur(efectivo)}</div>
- <div class="detalle">El dinero que llevas encima, independiente del banco y del ahorro.</div>`;
  $$('.efectivo-saldo').forEach(el=>el.textContent=eur(efectivo));
 }
 function balanceMesActual(){
@@ -166,7 +164,6 @@ $('#ahorro-cancelar').onclick=limpiarAhorroForm;
 $('#cero-ingresos').onclick=()=>ponerACero('ingresos',$('#voice-msg'));
 $('#cero-ahorro').onclick=()=>ponerACero('ahorro',$('#ahorro-voice-msg'));
 $('#cero-todo').onclick=()=>ponerACero('todo',$('#balance-msg'));
-$('#cero-efectivo').onclick=()=>ponerACero('efectivo',$('#efectivo-msg'));
 
 $$('[data-efectivo-card]').forEach(card=>{
  const inp=card.querySelector('.efectivo-cantidad'),msg=card.querySelector('.efectivo-msg');
@@ -174,8 +171,6 @@ $$('[data-efectivo-card]').forEach(card=>{
  card.querySelector('.efectivo-meter').onclick=()=>accion(1);
  card.querySelector('.efectivo-sacar').onclick=()=>accion(-1);
 });
-$('#efectivo-meter').onclick=()=>{const v=parseFloat(($('#e-cantidad').value||'').replace(',','.'));if(!(v>0)){$('#efectivo-msg').textContent='Escribe primero la cantidad.';return}$('#e-cantidad').value='';cambiarEfectivo(v,$('#efectivo-msg'))};
-$('#efectivo-sacar').onclick=()=>{const v=parseFloat(($('#e-cantidad').value||'').replace(',','.'));if(!(v>0)){$('#efectivo-msg').textContent='Escribe primero la cantidad.';return}$('#e-cantidad').value='';cambiarEfectivo(-v,$('#efectivo-msg'))};
 $('#ahorro-guardar').onclick=()=>{
  const banco=$('#a-banco').value.trim();
  const cantidad=parseFloat(String($('#a-cantidad').value).replace(',','.'));
@@ -550,7 +545,7 @@ function ordenDeVoz(texto){
  const msg=$('#voice-msg');
  if(/\bcero\b/.test(t)&&/(pon|poner|deja|borra|borrar|quita|quitar|empieza|empezar)/.test(t)){
   if(/(todo|todas|cuentas|aplicacion)/.test(t)){show('balance');return ponerACero('todo',$('#balance-msg'))}
-  if(/efectivo|bolsillo/.test(t)){show('efectivo');return ponerACero('efectivo',$('#efectivo-msg'))}
+  if(/efectivo|bolsillo/.test(t)){show('ahorro');return ponerACero('efectivo',$('#ahorro-voice-msg'))}
   if(/ahorro/.test(t)){show('ahorro');return ponerACero('ahorro',$('#ahorro-voice-msg'))}
   if(/(ingreso|gasto|nomina|bbva)/.test(t)){show('hoy');return ponerACero('ingresos',msg)}
  }

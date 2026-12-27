@@ -26,7 +26,6 @@
     <button data-view="semana">Semana</button>
     <button data-view="mes">Mes</button>
     <button data-view="ahorro">Ahorro</button>
-    <button data-view="efectivo">💶 Efectivo</button>
     <button data-view="balance">Balance</button>
     <button data-view="fijos">🔁 Fijos</button>
     <button data-view="gemini">Gemini</button>
@@ -61,20 +60,6 @@
   <section id="view-hoy">
     <div class="card balance-mes" id="balance-mes"></div>
     <div class="card"><button id="cero-ingresos" class="big">Poner a cero ingresos y gastos</button><p class="hint">Borra todos los ingresos y gastos para empezar de nuevo. No toca el ahorro. Después puedes deshacer.</p></div>
-    <div class="card efectivo-card" data-efectivo-card="hoy">
-      <h2>💶 Efectivo de bolsillo: <span class="efectivo-saldo">0,00 €</span></h2>
-      <div class="fila">
-        <input class="efectivo-cantidad" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Cantidad €">
-        <button class="efectivo-meter" type="button">➕ Meter</button>
-        <button class="efectivo-sacar" type="button">➖ Sacar</button>
-      </div>
-      <p class="voice-msg efectivo-msg"></p>
-    </div>
-    <div class="totales" id="totales-hoy"></div>
-    <div class="card">
-      <h2 id="titulo-dia">Movimientos de hoy</h2>
-      <div id="lista-hoy"></div>
-    </div>
     <div class="card" id="form-card">
       <h2 id="form-titulo">Añadir movimiento</h2>
       <p class="hint">Toca el micro azul de abajo a la derecha una vez y dicta: se guarda solo, sin tocar Guardar, y te lo confirma en voz alta. Ejemplos: «gasto, 20 euros, Mercadona», «Bizum, 15 euros, a Juan», «ingreso, 100 euros, sueldo». Sigue escuchando para dictar varios seguidos; toca el micro rojo para parar. También entiende: «pon a cero todo», «pon a cero ingresos», «pon a cero ahorro» y «quita 50 euros de ahorro». O escríbelo aquí.</p>
@@ -118,61 +103,6 @@
       <h2 id="sem-titulo"></h2>
       <button id="sem-despues">▶</button>
     </div>
-    <div class="card efectivo-card" data-efectivo-card="semana">
-      <h2>💶 Efectivo de bolsillo: <span class="efectivo-saldo">0,00 €</span></h2>
-      <div class="fila">
-        <input class="efectivo-cantidad" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Cantidad €">
-        <button class="efectivo-meter" type="button">➕ Meter</button>
-        <button class="efectivo-sacar" type="button">➖ Sacar</button>
-      </div>
-      <p class="voice-msg efectivo-msg"></p>
-    </div>
-    <div class="totales" id="totales-semana"></div>
-    <div id="lista-semana"></div>
-  </section>
-
-  <section id="view-mes" class="hidden">
-    <div class="nav-periodo">
-      <button id="mes-antes">◀</button>
-      <h2 id="mes-titulo"></h2>
-      <button id="mes-despues">▶</button>
-    </div>
-    <div class="card efectivo-card" data-efectivo-card="mes">
-      <h2>💶 Efectivo de bolsillo: <span class="efectivo-saldo">0,00 €</span></h2>
-      <div class="fila">
-        <input class="efectivo-cantidad" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Cantidad €">
-        <button class="efectivo-meter" type="button">➕ Meter</button>
-        <button class="efectivo-sacar" type="button">➖ Sacar</button>
-      </div>
-      <p class="voice-msg efectivo-msg"></p>
-    </div>
-    <div class="totales" id="totales-mes"></div>
-    <div class="card">
-      <table id="tabla-mes">
-        <thead><tr><th>Día</th><th>Ingresos</th><th>Gastos</th><th>Balance</th></tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
-    <div id="lista-mes"></div>
-  </section>
-
-  <section id="view-ahorro" class="hidden">
-    <div class="card balance-mes" id="balance-ahorro"></div>
-    <div class="card efectivo-card" data-efectivo-card="ahorro">
-      <h2>💶 Efectivo de bolsillo: <span class="efectivo-saldo">0,00 €</span></h2>
-      <div class="fila">
-        <input class="efectivo-cantidad" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Cantidad €">
-        <button class="efectivo-meter" type="button">➕ Meter</button>
-        <button class="efectivo-sacar" type="button">➖ Sacar</button>
-      </div>
-      <p class="voice-msg efectivo-msg"></p>
-    </div>
-
-    <div class="card"><button id="cero-ahorro" class="big">Poner a cero el ahorro</button><p class="hint">Borra todos los bancos del ahorro. No toca ingresos ni gastos. Después puedes deshacer.</p></div>
-    <div class="card">
-      <h2>Mi ahorro por bancos</h2>
-      <div id="lista-ahorro"></div>
-    </div>
     <div class="card" id="ahorro-form-card">
       <h2 id="ahorro-form-titulo">Añadir banco o cuenta</h2>
       <p class="hint">Dicta con el botón de abajo y se guarda solo: «ahorro, BBVA, 5000 euros». Si ese banco ya existe, actualiza su saldo. O escríbelo aquí.</p>
@@ -182,19 +112,6 @@
       <button id="ahorro-mic" class="primary big">🎤 Dictar banco y cantidad</button>
       <button id="ahorro-guardar" class="primary big">Guardar</button>
       <button id="ahorro-cancelar" class="hidden">Cancelar edición</button>
-    </div>
-  </section>
-
-  <section id="view-efectivo" class="hidden">
-    <div class="card balance-mes" id="balance-efectivo"></div>
-    <div class="card">
-      <h2>Dinero de bolsillo</h2>
-      <p class="hint">El efectivo que llevas encima, separado del banco y del ahorro. Por voz: «ingresa 50 euros en efectivo», «quita 20 de efectivo» o «gasto 5 euros en efectivo concepto bar». O escríbelo aquí.</p>
-      <label>Cantidad (€) <input id="e-cantidad" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></label>
-      <p class="voice-msg" id="efectivo-msg"></p>
-      <button id="efectivo-meter" class="primary big">➕ Meter en efectivo</button>
-      <button id="efectivo-sacar" class="primary big">➖ Sacar de efectivo</button>
-      <button id="cero-efectivo" class="big">Poner a cero el efectivo</button>
     </div>
   </section>
 
