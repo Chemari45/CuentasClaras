@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0d2a5c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="app.css?v=40">
+<link rel="stylesheet" href="app.css?v=41">
 </head>
 <body>
 <header>
@@ -29,6 +29,7 @@
     <button data-view="efectivo">Efectivo</button>
     <button data-view="balance">Balance</button>
     <button data-view="fijos">🔁 Fijos</button>
+    <button data-view="analisis">Análisis</button>
     <button data-view="gemini">Gemini</button>
   </nav>
 </header>
@@ -185,6 +186,13 @@
     </div>
   </section>
 
+  <section id="view-analisis" class="hidden">
+    <div class="card">
+      <h2>📊 Análisis de tus gastos</h2>
+      <div id="analisis-contenido"></div>
+    </div>
+  </section>
+
   <section id="view-gemini" class="hidden">
     <div class="card">
       <h2>Consultar a Gemini</h2>
@@ -213,7 +221,7 @@
 
 
 <script>window.SYNC_CFG={prefix:'cuentasclaras_',file:'cuentasclaras.json',app:'Cuentas claras',keys:['movimientos','ahorros'],syncedLabel:'tus gastos, ingresos y ahorro',secretLabel:'la clave de Gemini',onApplied:function(){if(window.__cuentasRefresh)window.__cuentasRefresh()}};</script>
-<script src="app.js?v=40"></script>
-<script src="sync.js?v=40"></script>
+<script src="app.js?v=41"></script>
+<script src="sync.js?v=41"></script>
 </body>
 </html>

@@ -22,7 +22,7 @@ $('#fecha-hoy').textContent=hoy.toLocaleDateString('es-ES',{weekday:'long',day:'
 $('#f-fecha').value=HOY;
 
 function show(view){
- ['gastos','hoy','semana','mes','ahorro','efectivo','balance','fijos','gemini'].forEach(v=>$('#view-'+v).classList.toggle('hidden',v!==view));
+ ['gastos','hoy','semana','mes','ahorro','efectivo','balance','fijos','analisis','gemini'].forEach(v=>$('#view-'+v).classList.toggle('hidden',v!==view));
  $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view===view));
  window.scrollTo({top:0,behavior:'smooth'});
  render();
@@ -255,6 +255,28 @@ function rangoPeriodo(){
  return[()=>true,'en total'];
 }
 function fechaLarga(f){return new Date(f+'T12:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})}
+
+function renderAnalisis(){
+ const box=$('#analisis-contenido');if(!box)return;
+ const pref=HOY.slice(0,7);
+ const gastos=movimientos.filter(m=>m.tipo==='gasto'&&m.fecha.startsWith(pref));
+ const ingresos=movimientos.filter(m=>m.tipo==='ingreso'&&m.fecha.startsWith(pref)).reduce((a,m)=>a+m.cantidad,0);
+ const total=gastos.reduce((a,m)=>a+m.cantidad,0);
+ if(!gastos.length){box.innerHTML='<p class="vacio">Todavía no hay gastos este mes para analizar.</p>';return}
+ const grupos={};gastos.forEach(m=>{const c=categoriaDe(m);grupos[c]=(grupos[c]||0)+m.cantidad});
+ const orden=Object.entries(grupos).sort((a,b)=>b[1]-a[1]);
+ const mayor=orden[0],menor=orden[orden.length-1];
+ const recortables=['Tabaco','Cafés y bares','Ocio','Ropa','Otros'];
+ const recorte=orden.filter(([c])=>recortables.includes(c));
+ let html='<p>Este mes llevas gastados <b>'+eur(total)+'</b>'+(ingresos?' de <b>'+eur(ingresos)+'</b> de ingresos ('+Math.round(total/ingresos*100)+'%).':'.')+'</p>';
+ html+='<h3>🔴 Donde más gastas</h3><p><b>'+esc(mayor[0])+'</b>: '+eur(mayor[1])+' ('+Math.round(mayor[1]/total*100)+'% de tus gastos).</p>';
+ html+='<h3>🟢 Donde menos gastas</h3><p><b>'+esc(menor[0])+'</b>: '+eur(menor[1])+' ('+Math.round(menor[1]/total*100)+'%).</p>';
+ html+='<h3>Todas tus categorías, de mayor a menor</h3>'+orden.map(([c,suma])=>{const pct=Math.round(suma/total*100);return '<div class="cat"><div class="cat-top"><span class="concepto">'+esc(c)+'</span><span class="cantidad gasto">'+eur(suma)+' · '+pct+'%</span></div><div class="barra"><div style="width:'+pct+'%"></div></div></div>'}).join('');
+ if(recorte.length){const sumaRec=recorte.reduce((a,[,v])=>a+v,0);html+='<h3>✂️ Donde podrías gastar menos</h3><p>En '+recorte.map(([c,v])=>'<b>'+esc(c)+'</b> ('+eur(v)+')').join(', ')+' llevas '+eur(sumaRec)+' este mes. Si recortaras un 20% ahí, ahorrarías unos <b>'+eur(sumaRec*0.2)+'</b> al mes, '+eur(sumaRec*0.2*12)+' al año.</p>'}
+ const fijosMes=fijos.filter(f=>f.tipo==='gasto').reduce((a,f)=>a+f.cantidad,0);
+ if(fijosMes)html+='<p>Tus gastos fijos son <b>'+eur(fijosMes)+'</b> al mes: eso no se recorta sin cambiar de contrato o de casa.</p>';
+ box.innerHTML=html;
+}
 function renderGastos(){
  const [enRango,etiqueta]=rangoPeriodo();
  const gastos=movimientos.filter(m=>m.tipo==='gasto'&&enRango(m.fecha));
@@ -330,7 +352,7 @@ function render(){
  ahorros=store.get('ahorros',[]);
  renderBalanceMes();
  renderDia(HOY,$('#lista-hoy'),$('#totales-hoy'));
- renderSemana();renderMes();renderAhorro();renderBalance();renderGastos();renderFijos();
+ renderSemana();renderMes();renderAhorro();renderBalance();renderGastos();renderFijos();renderAnalisis();
  const be=$('#balance-efectivo');if(be)be.innerHTML=`<small>Efectivo de bolsillo</small><div class="grande pos">${eur(efectivo)}</div><div class="detalle">El dinero que llevas encima.</div>`;
 }
 window.__cuentasRefresh=render;
