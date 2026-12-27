@@ -107,6 +107,7 @@ function renderEfectivo(){
  $('#balance-efectivo').innerHTML=`<small>Efectivo de bolsillo</small>
  <div class="grande pos">${eur(efectivo)}</div>
  <div class="detalle">El dinero que llevas encima, independiente del banco y del ahorro.</div>`;
+ $$('.efectivo-saldo').forEach(el=>el.textContent=eur(efectivo));
 }
 function balanceMesActual(){
  const prefijo=hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0');
@@ -166,6 +167,13 @@ $('#cero-ingresos').onclick=()=>ponerACero('ingresos',$('#voice-msg'));
 $('#cero-ahorro').onclick=()=>ponerACero('ahorro',$('#ahorro-voice-msg'));
 $('#cero-todo').onclick=()=>ponerACero('todo',$('#balance-msg'));
 $('#cero-efectivo').onclick=()=>ponerACero('efectivo',$('#efectivo-msg'));
+
+$$('[data-efectivo-card]').forEach(card=>{
+ const inp=card.querySelector('.efectivo-cantidad'),msg=card.querySelector('.efectivo-msg');
+ const accion=signo=>{const v=parseFloat((inp.value||'').replace(',','.'));if(!(v>0)){msg.textContent='Escribe primero la cantidad.';return}inp.value='';cambiarEfectivo(signo*v,msg)};
+ card.querySelector('.efectivo-meter').onclick=()=>accion(1);
+ card.querySelector('.efectivo-sacar').onclick=()=>accion(-1);
+});
 $('#efectivo-meter').onclick=()=>{const v=parseFloat(($('#e-cantidad').value||'').replace(',','.'));if(!(v>0)){$('#efectivo-msg').textContent='Escribe primero la cantidad.';return}$('#e-cantidad').value='';cambiarEfectivo(v,$('#efectivo-msg'))};
 $('#efectivo-sacar').onclick=()=>{const v=parseFloat(($('#e-cantidad').value||'').replace(',','.'));if(!(v>0)){$('#efectivo-msg').textContent='Escribe primero la cantidad.';return}$('#e-cantidad').value='';cambiarEfectivo(-v,$('#efectivo-msg'))};
 $('#ahorro-guardar').onclick=()=>{
