@@ -26,6 +26,7 @@
     <button data-view="semana">Semana</button>
     <button data-view="mes">Mes</button>
     <button data-view="ahorro">Ahorro</button>
+    <button data-view="efectivo">💶 Efectivo</button>
     <button data-view="balance">Balance</button>
     <button data-view="fijos">🔁 Fijos</button>
     <button data-view="gemini">Gemini</button>
@@ -147,13 +148,26 @@
     </div>
   </section>
 
+  <section id="view-efectivo" class="hidden">
+    <div class="card balance-mes" id="balance-efectivo"></div>
+    <div class="card">
+      <h2>Dinero de bolsillo</h2>
+      <p class="hint">El efectivo que llevas encima, separado del banco y del ahorro. Por voz: «ingresa 50 euros en efectivo», «quita 20 de efectivo» o «gasto 5 euros en efectivo concepto bar». O escríbelo aquí.</p>
+      <label>Cantidad (€) <input id="e-cantidad" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></label>
+      <p class="voice-msg" id="efectivo-msg"></p>
+      <button id="efectivo-meter" class="primary big">➕ Meter en efectivo</button>
+      <button id="efectivo-sacar" class="primary big">➖ Sacar de efectivo</button>
+      <button id="cero-efectivo" class="big">Poner a cero el efectivo</button>
+    </div>
+  </section>
+
   <section id="view-balance" class="hidden">
     <div class="card balance-mes" id="balance-total"></div>
-    <div class="card"><button id="cero-todo" class="big">Poner todo a cero</button><p class="hint">Borra ingresos, gastos y ahorro para empezar la aplicación de nuevo. Después puedes deshacer.</p><p class="voice-msg" id="balance-msg"></p></div>
+    <div class="card"><button id="cero-todo" class="big">Poner todo a cero</button><p class="hint">Borra ingresos, gastos, ahorro y efectivo para empezar la aplicación de nuevo. Después puedes deshacer.</p><p class="voice-msg" id="balance-msg"></p></div>
     <div class="card">
       <h2>Cómo se suma</h2>
       <div id="balance-detalle"></div>
-      <p class="hint">Aquí sí se suma todo: lo que te va quedando de tus ingresos del mes, menos tus gastos, más tu ahorro en bancos. En Hoy, Semana y Mes solo ves tus ingresos y gastos, sin el ahorro.</p>
+      <p class="hint">Aquí sí se suma todo: lo que te va quedando de tus ingresos del mes, menos tus gastos, más tu ahorro en bancos y el efectivo de bolsillo. En Hoy, Semana y Mes solo ves tus ingresos y gastos, sin el ahorro ni el efectivo.</p>
     </div>
   </section>
 
@@ -199,7 +213,7 @@
 <button id="mic-btn" aria-label="Dictar gasto o ingreso por voz">🎤</button>
 
 
-<script>window.SYNC_CFG={prefix:'cuentasclaras_',file:'cuentasclaras.json',app:'Cuentas claras',keys:['movimientos','ahorros'],syncedLabel:'tus gastos, ingresos y ahorro',secretLabel:'la clave de Gemini',onApplied:function(){if(window.__cuentasRefresh)window.__cuentasRefresh()}};</script>
+<script>window.SYNC_CFG={prefix:'cuentasclaras_',file:'cuentasclaras.json',app:'Cuentas claras',keys:['movimientos','ahorros','efectivo','fijos'],syncedLabel:'tus gastos, ingresos, ahorro, efectivo y fijos',secretLabel:'la clave de Gemini',onApplied:function(){if(window.__cuentasRefresh)window.__cuentasRefresh()}};</script>
 <script src="app.js?v=14"></script>
 <script src="sync.js?v=14"></script>
 </body>

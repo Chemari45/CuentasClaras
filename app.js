@@ -9,6 +9,7 @@ const store={
 };
 let movimientos=store.get('movimientos',[]);
 let ahorros=store.get('ahorros',[]);
+let efectivo=store.get('efectivo',0);
 let fijos=store.get('fijos',[]);
 let editandoAhorro=null;
 let tipo='gasto', editando=null;
@@ -21,7 +22,7 @@ $('#fecha-hoy').textContent=hoy.toLocaleDateString('es-ES',{weekday:'long',day:'
 $('#f-fecha').value=HOY;
 
 function show(view){
- ['gastos','hoy','semana','mes','ahorro','balance','fijos','gemini'].forEach(v=>$('#view-'+v).classList.toggle('hidden',v!==view));
+ ['gastos','hoy','semana','mes','ahorro','efectivo','balance','fijos','gemini'].forEach(v=>$('#view-'+v).classList.toggle('hidden',v!==view));
  $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view===view));
  window.scrollTo({top:0,behavior:'smooth'});
  render();
@@ -102,6 +103,11 @@ function renderMes(){
  bindMovs($('#lista-mes'));
 }
 function totalAhorro(){return ahorros.reduce((a,x)=>a+x.cantidad,0)}
+function renderEfectivo(){
+ $('#balance-efectivo').innerHTML=`<small>Efectivo de bolsillo</small>
+ <div class="grande pos">${eur(efectivo)}</div>
+ <div class="detalle">El dinero que llevas encima, independiente del banco y del ahorro.</div>`;
+}
 function balanceMesActual(){
  const prefijo=hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0');
  return totales(movimientos.filter(m=>m.fecha.startsWith(prefijo)));
@@ -137,14 +143,15 @@ function renderAhorro(){
  });
 }
 function renderBalance(){
- const t=balanceMesActual(), ah=totalAhorro(), total=t.bal+ah;
+ const t=balanceMesActual(), ah=totalAhorro(), total=t.bal+ah+efectivo;
  $('#balance-total').innerHTML=`<small>Balance total · todo sumado</small>
  <div class="grande ${total>=0?'pos':'neg'}">${total>=0?'+':'−'}${eur(Math.abs(total))}</div>
- <div class="detalle">Lo que te queda del mes ${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))} + ahorro ${eur(ah)}</div>`;
+ <div class="detalle">Lo que te queda del mes ${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))} + ahorro ${eur(ah)} + efectivo ${eur(efectivo)}</div>`;
  $('#balance-detalle').innerHTML=
   `<div class="mov"><div><div class="concepto">Ingresos del mes</div></div><span class="cantidad ingreso">+${eur(t.ing)}</span></div>`+
   `<div class="mov"><div><div class="concepto">Gastos del mes</div></div><span class="cantidad gasto">−${eur(t.gas)}</span></div>`+
   `<div class="mov"><div><div class="concepto">Lo que te queda del mes</div></div><span class="cantidad ${t.bal>=0?'ingreso':'gasto'}">${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))}</span></div>`+
+  `<div class="mov"><div><div class="concepto">💶 Efectivo de bolsillo</div><div class="detalle">Efectivo</div></div><span class="cantidad ingreso">${eur(efectivo)}</span></div>`+
   (ahorros.length?ahorros.map(x=>`<div class="mov"><div><div class="concepto">🏦 ${esc(x.banco)}</div><div class="detalle">Ahorro</div></div><span class="cantidad ingreso">${eur(x.cantidad)}</span></div>`).join(''):'<p class="vacio">Todavía no has apuntado ahorro en ningún banco.</p>')+
   `<div class="mov"><div><div class="concepto"><strong>Total general</strong></div></div><span class="cantidad ${total>=0?'ingreso':'gasto'}"><strong>${total>=0?'+':'−'}${eur(Math.abs(total))}</strong></span></div>`;
 }
@@ -158,6 +165,9 @@ $('#ahorro-cancelar').onclick=limpiarAhorroForm;
 $('#cero-ingresos').onclick=()=>ponerACero('ingresos',$('#voice-msg'));
 $('#cero-ahorro').onclick=()=>ponerACero('ahorro',$('#ahorro-voice-msg'));
 $('#cero-todo').onclick=()=>ponerACero('todo',$('#balance-msg'));
+$('#cero-efectivo').onclick=()=>ponerACero('efectivo',$('#efectivo-msg'));
+$('#efectivo-meter').onclick=()=>{const v=parseFloat(($('#e-cantidad').value||'').replace(',','.'));if(!(v>0)){$('#efectivo-msg').textContent='Escribe primero la cantidad.';return}$('#e-cantidad').value='';cambiarEfectivo(v,$('#efectivo-msg'))};
+$('#efectivo-sacar').onclick=()=>{const v=parseFloat(($('#e-cantidad').value||'').replace(',','.'));if(!(v>0)){$('#efectivo-msg').textContent='Escribe primero la cantidad.';return}$('#e-cantidad').value='';cambiarEfectivo(-v,$('#efectivo-msg'))};
 $('#ahorro-guardar').onclick=()=>{
  const banco=$('#a-banco').value.trim();
  const cantidad=parseFloat(String($('#a-cantidad').value).replace(',','.'));
@@ -312,9 +322,10 @@ function render(){
  aplicarFijos();
  movimientos=store.get('movimientos',[]);
  ahorros=store.get('ahorros',[]);
+ efectivo=store.get('efectivo',0);
  renderBalanceMes();
  renderDia(HOY,$('#lista-hoy'),$('#totales-hoy'));
- renderSemana();renderMes();renderAhorro();renderBalance();renderGastos();renderFijos();
+ renderSemana();renderMes();renderAhorro();renderEfectivo();renderBalance();renderGastos();renderFijos();
 }
 window.__cuentasRefresh=render;
 
@@ -463,7 +474,7 @@ async function pedirPermisoMicro(msg){
 
 /* ---- Poner a cero y órdenes de ahorro, con deshacer ---- */
 let copiaAntesDeCero=null;
-function guardarCopia(){copiaAntesDeCero={movimientos:JSON.parse(JSON.stringify(movimientos)),ahorros:JSON.parse(JSON.stringify(ahorros))};try{localStorage.setItem('cuentasclaras_copia_cero',JSON.stringify(copiaAntesDeCero))}catch(e){}}
+function guardarCopia(){copiaAntesDeCero={movimientos:JSON.parse(JSON.stringify(movimientos)),ahorros:JSON.parse(JSON.stringify(ahorros)),efectivo:efectivo};try{localStorage.setItem('cuentasclaras_copia_cero',JSON.stringify(copiaAntesDeCero))}catch(e){}}
 function mostrarDeshacer(msg,texto){
  msg.innerHTML='✅ '+esc(texto)+' <button id="deshacer-cero" type="button">Deshacer</button>';
  const b=msg.querySelector('#deshacer-cero');
@@ -471,21 +482,22 @@ function mostrarDeshacer(msg,texto){
   let c=copiaAntesDeCero;
   if(!c){try{c=JSON.parse(localStorage.getItem('cuentasclaras_copia_cero')||'null')}catch(e){}}
   if(!c){msg.textContent='No hay nada que deshacer.';return}
-  movimientos=c.movimientos||[];ahorros=c.ahorros||[];
-  store.set('movimientos',movimientos);store.set('ahorros',ahorros);
+  movimientos=c.movimientos||[];ahorros=c.ahorros||[];efectivo=c.efectivo||0;
+  store.set('movimientos',movimientos);store.set('ahorros',ahorros);store.set('efectivo',efectivo);
   copiaAntesDeCero=null;try{localStorage.removeItem('cuentasclaras_copia_cero')}catch(e){}
   render();msg.textContent='↩️ Deshecho. Todo ha vuelto como estaba.';
   hablar('Deshecho. Todo ha vuelto como estaba.');
  };
 }
 function ponerACero(que,msg){
- const textos={todo:'todo: ingresos, gastos y ahorro',ingresos:'los ingresos y gastos',ahorro:'el ahorro'};
+ const textos={todo:'todo: ingresos, gastos, ahorro y efectivo',ingresos:'los ingresos y gastos',ahorro:'el ahorro',efectivo:'el efectivo de bolsillo'};
  if(!confirm('¿Seguro que quieres poner a cero '+textos[que]+'? Podrás deshacerlo después.'))return false;
  guardarCopia();
  if(que==='todo'||que==='ingresos'){movimientos=[];store.set('movimientos',movimientos)}
  if(que==='todo'||que==='ahorro'){ahorros=[];store.set('ahorros',ahorros)}
+ if(que==='todo'||que==='efectivo'){efectivo=0;store.set('efectivo',efectivo)}
  render();
- const texto=que==='todo'?'Todo a cero. Puedes empezar de nuevo.':que==='ingresos'?'Ingresos y gastos a cero.':'Ahorro a cero.';
+ const texto=que==='todo'?'Todo a cero. Puedes empezar de nuevo.':que==='ingresos'?'Ingresos y gastos a cero.':que==='efectivo'?'Efectivo a cero.':'Ahorro a cero.';
  mostrarDeshacer(msg,texto);hablar(texto);
  if(navigator.vibrate)navigator.vibrate(80);
  return true;
@@ -511,11 +523,26 @@ function cambiarAhorro(delta,msg,bancoBuscado){
  mostrarDeshacer(msg,texto);hablar(texto);
  return true;
 }
+
+function cambiarEfectivo(delta,msg,concepto){
+ guardarCopia();
+ efectivo=Math.round((efectivo+delta)*100)/100;
+ store.set('efectivo',efectivo);
+ if(delta<0&&concepto&&!/efectivo|bolsillo/i.test(concepto)){
+  movimientos.push({id:uid(),ts:Date.now(),tipo:'gasto',concepto:concepto,cantidad:Math.abs(delta),metodo:'Efectivo',fecha:HOY,categoria:categoriaDe({concepto:concepto,tipo:'gasto'})});
+  store.set('movimientos',movimientos);
+ }
+ render();sonidoCaja();
+ const texto=(delta<0?'Sacados ':'Metidos ')+eur(Math.abs(delta))+(delta<0?' de efectivo. Te quedan ':' en efectivo. Llevas ')+eur(efectivo)+' en el bolsillo.';
+ mostrarDeshacer(msg,texto);hablar(texto);
+ return true;
+}
 function ordenDeVoz(texto){
  const t=texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const msg=$('#voice-msg');
  if(/\bcero\b/.test(t)&&/(pon|poner|deja|borra|borrar|quita|quitar|empieza|empezar)/.test(t)){
   if(/(todo|todas|cuentas|aplicacion)/.test(t)){show('balance');return ponerACero('todo',$('#balance-msg'))}
+  if(/efectivo|bolsillo/.test(t)){show('efectivo');return ponerACero('efectivo',$('#efectivo-msg'))}
   if(/ahorro/.test(t)){show('ahorro');return ponerACero('ahorro',$('#ahorro-voice-msg'))}
   if(/(ingreso|gasto|nomina|bbva)/.test(t)){show('hoy');return ponerACero('ingresos',msg)}
  }
@@ -542,6 +569,13 @@ function ordenDeVoz(texto){
   const texto2='Movidos '+eur(p.cantidad)+(aAhorro?' de ingresos a ahorro. Ahorro total: ':' de ahorro a ingresos. Ahorro total: ')+eur(totalAhorro())+'.';
   mostrarDeshacer(msg,texto2);hablar(texto2);
   return true;
+ }
+
+ if(/efectivo|bolsillo/.test(t)&&/(quita|quitar|resta|restar|retira|retirar|saca|sacar|anade|añade|suma|sumar|mete|meter|ingreso|ingresa|ingresar|guarda|guardar|pasa|pasar|mueve|mover|pon|ponme|gasto|gasta|gastar|paga|pagar)/.test(t)){
+  const p=parseVoz(texto);
+  if(p.cantidad==null||!(p.cantidad>0)){msg.textContent='🎤 «'+texto+'» → no he pillado la cantidad. Di: «ingresa 50 euros en efectivo» o «quita 20 de efectivo».';hablar('No he pillado la cantidad.');return true}
+  const negativo=/(quita|quitar|resta|restar|retira|retirar|saca|sacar|gasto|gasta|gastar|paga|pagar)/.test(t);
+  return cambiarEfectivo(negativo?-p.cantidad:p.cantidad,msg,(p.concepto||'').replace(/\b(en|de|del)?\s*(efectivo|bolsillo)\b/gi,'').trim());
  }
  if(/(quita|borra|elimina|deshaz)/.test(t)&&/(ultimo|último|ultima|última)/.test(t)){
   if(!movimientos.length){msg.textContent='No hay movimientos que quitar.';return true}
