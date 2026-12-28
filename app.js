@@ -35,11 +35,11 @@ function totales(lista){
  const gas=lista.filter(m=>m.tipo==='gasto').reduce((a,m)=>a+m.cantidad,0);
  return{ing,gas,bal:ing-gas};
 }
-function htmlTotales(t){
+function htmlTotales(t){const balTotal=totales(movimientos).bal;
  return `<div class="total"><small>Ingresos</small><b class="pos">+${eur(t.ing)}</b></div>
  <div class="total"><small>Gastos</small><b class="neg">−${eur(t.gas)}</b></div>
  <div class="total" id="casilla-efectivo" style="cursor:pointer"><small>Efectivo</small><b class="pos">${eur(efectivo)}</b></div>
- <div class="total"><small>Balance</small><b class="${t.bal>=0?'pos':'neg'}">${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))}</b></div>`;
+ <div class="total"><small>Balance</small><b class="${balTotal>=0?'pos':'neg'}">${balTotal>=0?'+':'−'}${eur(Math.abs(balTotal))}</b></div>`;
 }
 function htmlMov(m){
  return `<div class="mov"><div><div class="concepto">${esc(m.concepto)}</div>
@@ -112,7 +112,7 @@ function balanceMesActual(){
 function renderBalanceMes(){
  const t=balanceMesActual();
  $('#balance-mes').innerHTML=`<small>Balance de ${hoy.toLocaleDateString('es-ES',{month:'long'})} · lo que te queda de tus ingresos</small>
- <div class="grande ${t.bal>=0?'pos':'neg'}">${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))}</div>
+ <div class="grande ${balTotal>=0?'pos':'neg'}">${balTotal>=0?'+':'−'}${eur(Math.abs(balTotal))}</div>
  <div class="detalle">Ingresos +${eur(t.ing)} · Gastos −${eur(t.gas)}</div>`;
 }
 function renderAhorro(){
