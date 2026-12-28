@@ -112,13 +112,13 @@ function balanceMesActual(){
 function renderBalanceMes(){
  const t=balanceMesActual();
  $('#balance-mes').innerHTML=`<small>Balance de ${hoy.toLocaleDateString('es-ES',{month:'long'})} · lo que te queda de tus ingresos</small>
- <div class="grande ${t.bal>=0?'pos':'neg'}">${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))}</div>
+ <div style="display:flex;align-items:center;justify-content:center;gap:14px"><div class="grande ${t.bal>=0?'pos':'neg'}">${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))}</div><button id="cero-ingresos" title="Poner a cero ingresos y gastos" style="background:#c62828;color:#fff;border:none;border-radius:50%;width:52px;height:52px;font-weight:900;font-size:15px;flex:none">0 €</button></div>
  <div class="detalle">Ingresos +${eur(t.ing)} · Gastos −${eur(t.gas)}</div>`;
 }
 function renderAhorro(){
  const ah=totalAhorro();
  $('#balance-ahorro').innerHTML=`<small>Ahorro total en bancos</small>
- <div class="grande pos">${eur(ah)}</div>
+ <div style="display:flex;align-items:center;justify-content:center;gap:14px"><div class="grande pos">${eur(ah)}</div><button id="cero-ahorro" title="Poner a cero el ahorro" style="background:#c62828;color:#fff;border:none;border-radius:50%;width:52px;height:52px;font-weight:900;font-size:15px;flex:none">0 €</button></div>
  <div class="detalle">Solo tu ahorro, independiente de tus ingresos y gastos del mes.</div>`;
  const box=$('#lista-ahorro');
  box.innerHTML=ahorros.length?ahorros.map(x=>`<div class="mov"><div><div class="concepto">🏦 ${esc(x.banco)}</div></div>
@@ -171,8 +171,8 @@ function cambiarEfectivoManual(signo){
 }
 $('#efectivo-meter').onclick=()=>cambiarEfectivoManual(1);
 $('#efectivo-sacar').onclick=()=>cambiarEfectivoManual(-1);
-$('#cero-ingresos').onclick=()=>ponerACero('ingresos',$('#voice-msg'));
-$('#cero-ahorro').onclick=()=>ponerACero('ahorro',$('#ahorro-voice-msg'));
+document.addEventListener('click',e=>{if(e.target.closest('#cero-ingresos'))ponerACero('ingresos',$('#voice-msg'))});
+document.addEventListener('click',e=>{if(e.target.closest('#cero-ahorro'))ponerACero('ahorro',$('#ahorro-voice-msg'))});
 $('#cero-todo').onclick=()=>ponerACero('todo',$('#balance-msg'));
 $('#ahorro-guardar').onclick=()=>{
  const banco=$('#a-banco').value.trim();
