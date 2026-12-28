@@ -112,7 +112,7 @@ function balanceMesActual(){
 function renderBalanceMes(){
  const t=balanceMesActual();
  $('#balance-mes').innerHTML=`<small>Balance de ${hoy.toLocaleDateString('es-ES',{month:'long'})} · lo que te queda de tus ingresos</small>
- <div class="grande ${balTotal>=0?'pos':'neg'}">${balTotal>=0?'+':'−'}${eur(Math.abs(balTotal))}</div>
+ <div class="grande ${t.bal>=0?'pos':'neg'}">${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))}</div>
  <div class="detalle">Ingresos +${eur(t.ing)} · Gastos −${eur(t.gas)}</div>`;
 }
 function renderAhorro(){
