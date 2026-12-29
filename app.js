@@ -13,6 +13,26 @@ let fijos=store.get('fijos',[]);
 let efectivo=store.get('efectivo',0);
 let editandoAhorro=null;
 let tipo='gasto', editando=null;
+function claveConcepto(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
+function unificarConceptos(){
+ movimientos=store.get('movimientos',[]);fijos=store.get('fijos',[]);
+ const variantes={};
+ [...movimientos,...fijos].forEach(x=>{
+  const nombre=String(x.concepto||'').replace(/\s+/g,' ').trim();if(!nombre)return;
+  const clave=claveConcepto(nombre);variantes[clave]=variantes[clave]||{};
+  variantes[clave][nombre]=(variantes[clave][nombre]||0)+1;
+ });
+ const canonico={};
+ Object.entries(variantes).forEach(([clave,ops])=>{
+  canonico[clave]=Object.entries(ops).sort((a,b)=>b[1]-a[1]||(/^[A-ZÁÉÍÓÚÑ][^A-ZÁÉÍÓÚÑ]*$/.test(b[0])?1:0)-(/^[A-ZÁÉÍÓÚÑ][^A-ZÁÉÍÓÚÑ]*$/.test(a[0])?1:0))[0][0];
+ });
+ let cambios=false;
+ [movimientos,fijos].forEach(lista=>lista.forEach(x=>{
+  const nuevo=canonico[claveConcepto(x.concepto)];
+  if(nuevo&&x.concepto!==nuevo){x.concepto=nuevo;cambios=true}
+ }));
+ if(cambios){store.set('movimientos',movimientos);store.set('fijos',fijos)}
+}
 const hoy=new Date();
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const HOY=iso(hoy);
@@ -347,6 +367,7 @@ function anadirFijo(tipo,concepto,cantidad,dia){
  return f;
 }
 function render(){
+ unificarConceptos();
  aplicarFijos();
  movimientos=store.get('movimientos',[]);
  ahorros=store.get('ahorros',[]);
