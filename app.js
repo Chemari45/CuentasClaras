@@ -315,7 +315,14 @@ function renderGastos(){
   const c=el.dataset.cat;const ms=(grupos[c]||[]).slice().sort((a,b)=>b.fecha.localeCompare(a.fecha));
   $('#categoria-detalle-card').classList.remove('hidden');
   $('#categoria-detalle-titulo').textContent=c+' · '+eur(ms.reduce((a,m)=>a+m.cantidad,0));
-  $('#categoria-detalle').innerHTML=ms.map(m=>`<div class="mov"><div><div class="concepto">${esc(m.concepto)}</div><div class="detalle">${fechaLarga(m.fecha)}${m.metodo?' · '+esc(m.metodo):''}</div></div><span class="cantidad gasto">−${eur(m.cantidad)}</span></div>`).join('');
+  const porConcepto={};
+  ms.forEach(m=>{const k=claveConcepto(m.concepto);(porConcepto[k]=porConcepto[k]||{nombre:m.concepto,ms:[]}).ms.push(m)});
+  const conceptos=Object.values(porConcepto).map(g=>[g.nombre,g.ms.reduce((a,m)=>a+m.cantidad,0),g.ms]).sort((a,b)=>b[1]-a[1]);
+  $('#categoria-detalle').innerHTML=conceptos.map(([nombre,suma,gms])=>
+   `<div class="mov"><div><div class="concepto"><strong>${esc(nombre)}</strong></div><div class="detalle">${gms.length} ${gms.length===1?'vez':'veces'}</div></div><span class="cantidad gasto"><strong>${eur(suma)}</strong></span></div>`+
+   gms.map(m=>`<div class="mov"><div><div class="detalle">${fechaLarga(m.fecha)}${m.metodo?' · '+esc(m.metodo):''}</div></div><span class="cantidad gasto">−${eur(m.cantidad)}</span></div>`).join('')+
+   `<div class="mov"><div><div class="concepto">Total ${esc(nombre)}</div></div><span class="cantidad gasto"><strong>${eur(suma)}</strong></span></div>`
+  ).join('');
 
  });
 }
