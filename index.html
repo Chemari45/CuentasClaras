@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0d2a5c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="app.css?v=51">
+<link rel="stylesheet" href="app.css?v=52">
 </head>
 <body>
 <header>
@@ -17,7 +17,7 @@
       <p id="fecha-hoy"></p>
     </div>
     <div class="cab-der">
-      <button id="update-btn" class="update ok">● Actualizado</button>
+      <button id="update-btn" class="update ok">● Actualizado · v52</button>
     </div>
   </div>
   <nav class="tabs" aria-label="Vistas">
@@ -61,6 +61,7 @@
 
   <section id="view-hoy">
     <div class="card balance-mes" id="balance-mes"></div>
+    <button id="he-cobrado" class="primary big cobrado-btn" type="button">💶 He cobrado</button>
     <div class="totales" id="totales-hoy"></div>
     <div class="card">
       <h2 id="titulo-dia">Movimientos de hoy</h2>
@@ -222,7 +223,7 @@
 
 
 <script>window.SYNC_CFG={prefix:'cuentasclaras_',file:'cuentasclaras.json',app:'Cuentas claras',keys:['movimientos','ahorros'],syncedLabel:'tus gastos, ingresos y ahorro',secretLabel:'la clave de Gemini',onApplied:function(){if(window.__cuentasRefresh)window.__cuentasRefresh()}};</script>
-<script src="app.js?v=51"></script>
-<script src="sync.js?v=51"></script>
+<script src="app.js?v=52"></script>
+<script src="sync.js?v=52"></script>
 </body>
 </html>

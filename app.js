@@ -55,7 +55,7 @@ function totales(lista){
  const gas=lista.filter(m=>m.tipo==='gasto').reduce((a,m)=>a+m.cantidad,0);
  return{ing,gas,bal:ing-gas};
 }
-function htmlTotales(t){const balTotal=totales(movimientos).bal;
+function htmlTotales(t){const balTotal=balancePeriodo().bal;
  return `<div class="total"><small>Ingresos</small><b class="pos">+${eur(t.ing)}</b></div>
  <div class="total"><small>Gastos</small><b class="neg">−${eur(t.gas)}</b></div>
  <div class="total" id="casilla-efectivo" style="cursor:pointer"><small>Efectivo</small><b class="pos">${eur(efectivo)}</b></div>
@@ -63,7 +63,7 @@ function htmlTotales(t){const balTotal=totales(movimientos).bal;
 }
 function htmlMov(m){
  return `<div class="mov"><div><div class="concepto">${esc(m.concepto)}</div>
- <div class="detalle">${m.metodo?esc(m.metodo)+' · ':''}${m.tipo==='gasto'?'Gasto':'Ingreso'}</div></div>
+ <div class="detalle">${m.cobro?'Empieza tu mes · ':''}${m.metodo?esc(m.metodo)+' · ':''}${m.tipo==='gasto'?'Gasto':'Ingreso'}</div></div>
  <div style="display:flex;align-items:center;gap:8px"><span class="cantidad ${m.tipo}">${m.tipo==='gasto'?'−':'+'}${eur(m.cantidad)}</span>
  <span class="acciones"><button data-edit="${m.id}" title="Editar">✏️</button><button data-del="${m.id}" title="Borrar">🗑️</button></span></div></div>`;
 }
@@ -125,13 +125,28 @@ function renderMes(){
  bindMovs($('#lista-mes'));
 }
 function totalAhorro(){return ahorros.reduce((a,x)=>a+x.cantidad,0)}
-function balanceMesActual(){
- const prefijo=hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0');
- return totales(movimientos.filter(m=>m.fecha.startsWith(prefijo)));
+function inicioPeriodo(){
+ const cobros=movimientos.filter(m=>m.cobro&&m.tipo==='ingreso'&&m.fecha<=HOY).sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.ts-b.ts);
+ if(cobros.length)return cobros[cobros.length-1].fecha;
+ // Sin cobro marcado todavia: desde el dia 1 del ultimo mes con ingresos,
+ // para que al cambiar de mes natural no se ponga todo a cero.
+ const ingresos=movimientos.filter(m=>m.tipo==='ingreso'&&m.fecha<=HOY).sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.ts-b.ts);
+ if(ingresos.length)return ingresos[ingresos.length-1].fecha.slice(0,8)+'01';
+ const movs=[...movimientos].filter(m=>m.fecha<=HOY).sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.ts-b.ts);
+ return movs.length?movs[0].fecha:HOY;
+}
+function movimientosPeriodo(){const ini=inicioPeriodo();return movimientos.filter(m=>m.fecha>=ini)}
+function balancePeriodo(){return totales(movimientosPeriodo())}
+function fechaCorta(f){return new Date(f+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'})}
+function registrarCobro(cantidad,fecha){
+ const datos={tipo:'ingreso',concepto:'Nómina',cantidad:Math.round(cantidad*100)/100,metodo:'Transferencia',fecha:fecha||HOY,categoria:'Ingresos',cobro:true};
+ const mov={id:uid(),ts:Date.now(),...datos};
+ movimientos.push(mov);store.set('movimientos',movimientos);render();sonidoCaja();
+ return mov;
 }
 function renderBalanceMes(){
- const t=balanceMesActual();
- $('#balance-mes').innerHTML=`<small>Balance de ${hoy.toLocaleDateString('es-ES',{month:'long'})} · lo que te queda de tus ingresos</small>
+ const t=balancePeriodo();
+ $('#balance-mes').innerHTML=`<small>Balance desde el ${fechaCorta(inicioPeriodo())} · lo que te queda de tus ingresos</small>
  <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px"><div class="grande ${t.bal>=0?'pos':'neg'}">${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))}</div><button id="cero-ingresos" title="Poner a cero ingresos y gastos" style="background:#c62828;color:#fff;border:none;border-radius:50%;width:52px;height:52px;font-weight:900;font-size:15px;flex:none">0 €</button></div>
  <div class="detalle">Ingresos +${eur(t.ing)} · Gastos −${eur(t.gas)}</div>`;
 }
@@ -160,14 +175,14 @@ function renderAhorro(){
  });
 }
 function renderBalance(){
- const t=balanceMesActual(), ah=totalAhorro(), total=t.bal+ah+efectivo;
+ const t=balancePeriodo(), ah=totalAhorro(), total=t.bal+ah+efectivo;
  $('#balance-total').innerHTML=`<small>Balance total · todo sumado</small>
  <div class="grande ${total>=0?'pos':'neg'}">${total>=0?'+':'−'}${eur(Math.abs(total))}</div>
- <div class="detalle">Lo que te queda del mes ${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))} + ahorro ${eur(ah)} + efectivo ${eur(efectivo)}</div>`;
+ <div class="detalle">Lo que te queda desde el ${fechaCorta(inicioPeriodo())} ${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))} + ahorro ${eur(ah)} + efectivo ${eur(efectivo)}</div>`;
  $('#balance-detalle').innerHTML=
-  `<div class="mov"><div><div class="concepto">Ingresos del mes</div></div><span class="cantidad ingreso">+${eur(t.ing)}</span></div>`+
-  `<div class="mov"><div><div class="concepto">Gastos del mes</div></div><span class="cantidad gasto">−${eur(t.gas)}</span></div>`+
-  `<div class="mov"><div><div class="concepto">Lo que te queda del mes</div></div><span class="cantidad ${t.bal>=0?'ingreso':'gasto'}">${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))}</span></div>`+
+  `<div class="mov"><div><div class="concepto">Ingresos desde el ${fechaCorta(inicioPeriodo())}</div></div><span class="cantidad ingreso">+${eur(t.ing)}</span></div>`+
+  `<div class="mov"><div><div class="concepto">Gastos desde el ${fechaCorta(inicioPeriodo())}</div></div><span class="cantidad gasto">−${eur(t.gas)}</span></div>`+
+  `<div class="mov"><div><div class="concepto">Lo que te queda desde el ${fechaCorta(inicioPeriodo())}</div></div><span class="cantidad ${t.bal>=0?'ingreso':'gasto'}">${t.bal>=0?'+':'−'}${eur(Math.abs(t.bal))}</span></div>`+
   (ahorros.length?ahorros.map(x=>`<div class="mov"><div><div class="concepto">🏦 ${esc(x.banco)}</div><div class="detalle">Ahorro</div></div><span class="cantidad ingreso">${eur(x.cantidad)}</span></div>`).join(''):'<p class="vacio">Todavía no has apuntado ahorro en ningún banco.</p>')+
   `<div class="mov"><div><div class="concepto">💶 Efectivo de bolsillo</div></div><span class="cantidad ingreso">${eur(efectivo)}</span></div>`+
   `<div class="mov"><div><div class="concepto"><strong>Total general</strong></div></div><span class="cantidad ${total>=0?'ingreso':'gasto'}"><strong>${total>=0?'+':'−'}${eur(Math.abs(total))}</strong></span></div>`;
@@ -194,6 +209,19 @@ $('#efectivo-sacar').onclick=()=>cambiarEfectivoManual(-1);
 document.addEventListener('click',e=>{if(e.target.closest('#cero-ingresos'))ponerACero('ingresos',$('#voice-msg'))});
 document.addEventListener('click',e=>{if(e.target.closest('#cero-ahorro'))ponerACero('ahorro',$('#ahorro-voice-msg'))});
 $('#cero-todo').onclick=()=>ponerACero('todo',$('#balance-msg'));
+$('#he-cobrado').onclick=()=>{
+ const yaHoy=movimientos.find(m=>m.cobro&&m.tipo==='ingreso'&&m.fecha===HOY);
+ if(yaHoy&&!confirm('Hoy ya hay un cobro apuntado de '+eur(yaHoy.cantidad)+'. ¿Añadir otro cobro hoy?'))return;
+ const respuesta=prompt('¿Cuánto has cobrado? Escribe la cantidad de la nómina en euros.');
+ if(respuesta===null)return;
+ const limpio=String(respuesta).replace(/[^\d.,]/g,'');const cantidad=parseFloat(limpio.includes(',')?limpio.replace(/\./g,'').replace(',','.'):limpio);
+ if(!(cantidad>0)){alert('Pon la cantidad cobrada en euros, por ejemplo 2500.');return}
+ registrarCobro(cantidad,HOY);
+ const msg=$('#voice-msg');
+ msg.textContent='💶 Cobrado '+eur(cantidad)+'. Tu mes empieza hoy, '+fechaCorta(HOY)+'.';
+ hablar('Cobrado '+eur(cantidad).replace('€','euros')+'. Tu mes empieza hoy.');
+ if(navigator.vibrate)navigator.vibrate(60);
+};
 $('#ahorro-guardar').onclick=()=>{
  const banco=$('#a-banco').value.trim();
  const cantidad=parseFloat(String($('#a-cantidad').value).replace(',','.'));
@@ -269,7 +297,7 @@ function categoriaDe(m){
 let periodoGastos='mes';
 function rangoPeriodo(){
  const y=hoy.getFullYear(),mo=hoy.getMonth();
- if(periodoGastos==='mes')return[f=>f.startsWith(y+'-'+String(mo+1).padStart(2,'0')),'este mes'];
+ if(periodoGastos==='mes'){const ini=inicioPeriodo();return[f=>f>=ini,'desde el '+fechaCorta(ini)]}
  if(periodoGastos==='mespasado'){const d=new Date(y,mo-1,1);const p=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');return[f=>f.startsWith(p),'el mes pasado']}
  if(periodoGastos==='semana'){const ini=lunesDe(HOY);const fin=sumaDias(ini,6);return[f=>f>=ini&&f<=fin,'esta semana']}
  return[()=>true,'en total'];
@@ -278,17 +306,17 @@ function fechaLarga(f){return new Date(f+'T12:00').toLocaleDateString('es-ES',{w
 
 function renderAnalisis(){
  const box=$('#analisis-contenido');if(!box)return;
- const pref=HOY.slice(0,7);
- const gastos=movimientos.filter(m=>m.tipo==='gasto'&&m.fecha.startsWith(pref));
- const ingresos=movimientos.filter(m=>m.tipo==='ingreso'&&m.fecha.startsWith(pref)).reduce((a,m)=>a+m.cantidad,0);
+ const ini=inicioPeriodo();
+ const gastos=movimientos.filter(m=>m.tipo==='gasto'&&m.fecha>=ini);
+ const ingresos=movimientos.filter(m=>m.tipo==='ingreso'&&m.fecha>=ini).reduce((a,m)=>a+m.cantidad,0);
  const total=gastos.reduce((a,m)=>a+m.cantidad,0);
- if(!gastos.length){box.innerHTML='<p class="vacio">Todavía no hay gastos este mes para analizar.</p>';return}
+ if(!gastos.length){box.innerHTML='<p class="vacio">Todavía no hay gastos desde el '+fechaCorta(ini)+' para analizar.</p>';return}
  const grupos={};gastos.forEach(m=>{const c=categoriaDe(m);grupos[c]=(grupos[c]||0)+m.cantidad});
  const orden=Object.entries(grupos).sort((a,b)=>b[1]-a[1]);
  const mayor=orden[0],menor=orden[orden.length-1];
  const recortables=['Tabaco','Cafés y bares','Ocio','Ropa','Otros'];
  const recorte=orden.filter(([c])=>recortables.includes(c));
- let html='<p>Este mes llevas gastados <b>'+eur(total)+'</b>'+(ingresos?' de <b>'+eur(ingresos)+'</b> de ingresos ('+Math.round(total/ingresos*100)+'%).':'.')+'</p>';
+ let html='<p>Desde el '+fechaCorta(ini)+' llevas gastados <b>'+eur(total)+'</b>'+(ingresos?' de <b>'+eur(ingresos)+'</b> de ingresos ('+Math.round(total/ingresos*100)+'%).':'.')+'</p>';
  html+='<h3>🔴 Donde más gastas</h3><p><b>'+esc(mayor[0])+'</b>: '+eur(mayor[1])+' ('+Math.round(mayor[1]/total*100)+'% de tus gastos).</p>';
  html+='<h3>🟢 Donde menos gastas</h3><p><b>'+esc(menor[0])+'</b>: '+eur(menor[1])+' ('+Math.round(menor[1]/total*100)+'%).</p>';
  html+='<h3>Todas tus categorías, de mayor a menor</h3>'+orden.map(([c,suma])=>{const pct=Math.round(suma/total*100);return '<div class="cat"><div class="cat-top"><span class="concepto">'+esc(c)+'</span><span class="cantidad gasto">'+eur(suma)+' · '+pct+'%</span></div><div class="barra"><div style="width:'+pct+'%"></div></div></div>'}).join('');
@@ -581,6 +609,19 @@ function cambiarAhorro(delta,msg,bancoBuscado){
 function ordenDeVoz(texto){
  const t=texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const msg=$('#voice-msg');
+ if(/\b(he cobrado|cobrada la nomina|cobrado la nomina|me han pagado la nomina|nomina cobrada)\b/.test(t)){
+  const p=parseVoz(texto);
+  const conceptoCobro=claveConcepto(p.concepto);
+  if(conceptoCobro&&!/^(mi |la )?nomina$/.test(conceptoCobro)&&!/^(mi |el )?sueldo$/.test(conceptoCobro))return null;
+  if(p.cantidad==null||!(p.cantidad>0)){msg.textContent='🎤 «'+texto+'» → no he pillado la cantidad. Di: «he cobrado 2500 euros».';hablar('No he pillado la cantidad. Di: he cobrado, y la cantidad.');return true}
+  const mov=registrarCobro(p.cantidad,HOY);show('hoy');
+  msg.innerHTML='💶 Cobrado '+eur(p.cantidad)+'. Tu mes empieza hoy, '+fechaCorta(HOY)+'. <button id="deshacer-voz" type="button">Deshacer</button>';
+  const deshacer=$('#deshacer-voz');
+  if(deshacer)deshacer.onclick=()=>{movimientos=movimientos.filter(m=>m.id!==mov.id);store.set('movimientos',movimientos);render();msg.textContent='↩️ Deshecho el cobro de '+eur(p.cantidad)+'.'};
+  hablar('Cobrado '+eur(p.cantidad).replace('€','euros')+'. Tu mes empieza hoy.');
+  if(navigator.vibrate)navigator.vibrate(60);
+  return true;
+ }
  if(/\bcero\b/.test(t)&&/(pon|poner|deja|borra|borrar|quita|quitar|empieza|empezar)/.test(t)){
   if(/(todo|todas|cuentas|aplicacion)/.test(t)){show('balance');return ponerACero('todo',$('#balance-msg'))}
   if(/ahorro/.test(t)){show('ahorro');return ponerACero('ahorro',$('#ahorro-voice-msg'))}
@@ -851,8 +892,8 @@ $('#analisis-con-ia').onclick=async()=>{
  const box=$('#analisis-ia');box.classList.remove('hidden');
  if(!geminiKey.get()){box.textContent='Primero pega y guarda tu clave de Gemini en la pestaña Gemini.';return}
  box.textContent='Analizando tus gastos…';
- const pref=HOY.slice(0,7);
- const lista=movimientos.filter(m=>m.fecha.startsWith(pref)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+ const ini=inicioPeriodo();
+ const lista=movimientos.filter(m=>m.fecha>=ini).sort((a,b)=>a.fecha.localeCompare(b.fecha));
  const t=totales(lista);
  const resumen=lista.map(m=>m.fecha+' '+(m.tipo==='gasto'?'-':'+')+m.cantidad+' € '+m.concepto+' ['+categoriaDe(m)+']').join('\n')||'Sin movimientos este mes.';
  const prompt='Eres un asesor claro y directo de cuentas de casa en España. Analiza estos gastos del mes y responde en español, concreto y sin rodeos: 1) dónde gasto más dinero, 2) dónde gasto menos, 3) dónde consideras que no debería gastar tanto y por qué, también por salud si aplica, por ejemplo tabaco o bares, 4) consejos prácticos para gastar menos con cantidades concretas de ahorro al mes y al año. No inventes movimientos que no estén en la lista.\nIngresos: '+t.ing+' €. Gastos: '+t.gas+' €. Balance: '+t.bal+' €. Ahorro en bancos: '+totalAhorro()+' €. Efectivo de bolsillo: '+efectivo+' €.\nMovimientos:\n'+resumen;
@@ -908,7 +949,7 @@ $('#import-data').onchange=async e=>{
 (async()=>{
  const btn=$('#update-btn');if(!btn)return;
  const setPending=()=>{btn.className='update pending';btn.textContent='● Hay cambios: pulsa para actualizar'};
- const setOk=()=>{btn.className='update ok';btn.textContent='● Actualizado'};
+ const setOk=()=>{btn.className='update ok';btn.textContent='● Actualizado · v52'};
  if(!('serviceWorker' in navigator)){setOk();btn.onclick=()=>location.reload();return}
  let reg;try{reg=await navigator.serviceWorker.register('sw.js')}catch(e){setOk();btn.onclick=()=>location.reload();return}
  const check=()=>{(reg.waiting||reg.installing)?setPending():setOk()};
