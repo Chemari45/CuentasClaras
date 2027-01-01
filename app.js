@@ -209,7 +209,7 @@ $('#efectivo-sacar').onclick=()=>cambiarEfectivoManual(-1);
 document.addEventListener('click',e=>{if(e.target.closest('#cero-ingresos'))ponerACero('ingresos',$('#voice-msg'))});
 document.addEventListener('click',e=>{if(e.target.closest('#cero-ahorro'))ponerACero('ahorro',$('#ahorro-voice-msg'))});
 $('#cero-todo').onclick=()=>ponerACero('todo',$('#balance-msg'));
-$('#he-cobrado').onclick=()=>{
+const btnCobrado=$('#he-cobrado');if(btnCobrado)btnCobrado.onclick=()=>{
  const yaHoy=movimientos.find(m=>m.cobro&&m.tipo==='ingreso'&&m.fecha===HOY);
  if(yaHoy&&!confirm('Hoy ya hay un cobro apuntado de '+eur(yaHoy.cantidad)+'. ¿Añadir otro cobro hoy?'))return;
  const respuesta=prompt('¿Cuánto has cobrado? Escribe la cantidad de la nómina en euros.');
@@ -949,7 +949,7 @@ $('#import-data').onchange=async e=>{
 (async()=>{
  const btn=$('#update-btn');if(!btn)return;
  const setPending=()=>{btn.className='update pending';btn.textContent='● Hay cambios: pulsa para actualizar'};
- const setOk=()=>{btn.className='update ok';btn.textContent='● Actualizado · v52'};
+ const setOk=()=>{btn.className='update ok';btn.textContent='● Actualizado · v53'};
  if(!('serviceWorker' in navigator)){setOk();btn.onclick=()=>location.reload();return}
  let reg;try{reg=await navigator.serviceWorker.register('sw.js')}catch(e){setOk();btn.onclick=()=>location.reload();return}
  const check=()=>{(reg.waiting||reg.installing)?setPending():setOk()};

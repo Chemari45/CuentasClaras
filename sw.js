@@ -1,4 +1,4 @@
-const CACHE='cuentasclaras-v52';const FILES=['./','index.html','app.css?v=52','app.js?v=52','sync.js?v=52','manifest.webmanifest','icon.svg'];
+const CACHE='cuentasclaras-v53';const FILES=['./','index.html','app.css?v=53','app.js?v=53','sync.js?v=53','manifest.webmanifest','icon.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting()});
